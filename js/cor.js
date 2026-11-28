@@ -115,7 +115,7 @@ export function gerarPaleta(destaque, tema) {
 
 /** Destaques prontos. null é o verde oficial do Ecoa. */
 export const DESTAQUES = [
-  { id: 'ecoa', nome: 'Verde Ecoa', cor: null, amostra: '#15402a' },
+  { id: 'ecoa', nome: 'Ecoa', cor: null, amostra: '#15402a' },
   { id: 'oceano', nome: 'Oceano', cor: '#1d5566', amostra: '#1d5566' },
   { id: 'ameixa', nome: 'Ameixa', cor: '#6a2c5a', amostra: '#6a2c5a' },
   { id: 'ferrugem', nome: 'Ferrugem', cor: '#9a3f1c', amostra: '#9a3f1c' },

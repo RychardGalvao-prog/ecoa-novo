@@ -61,11 +61,25 @@ function falarNoPalco() {
   }
 }
 
+/** Palavras com hífen (sexta-feira) viram um bloco só, para não quebrarem no hífen. */
+function preencherTexto(frase) {
+  const partes = frase.split(/(\S+-\S+)/).filter(Boolean);
+  texto.replaceChildren(
+    ...partes.map((parte) => {
+      if (!/\S+-\S+/.test(parte)) return document.createTextNode(parte);
+      const bloco = document.createElement('span');
+      bloco.className = 'palco-inteira';
+      bloco.textContent = parte;
+      return bloco;
+    }),
+  );
+}
+
 export function abrirPalco(frase, { falarAoAbrir = false } = {}) {
   focoAnterior = document.activeElement;
   // Fecha o teclado virtual antes de medir
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  texto.textContent = frase;
+  preencherTexto(frase);
   area.setAttribute('aria-label', `Repetir: ${frase}`);
   palco.hidden = false;
   document.querySelector('#app').inert = true;

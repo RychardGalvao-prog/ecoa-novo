@@ -30,7 +30,7 @@ export function mostrarBoasVindas() {
   caixa.replaceChildren(
     el(
       'div',
-      { class: 'boas-vindas-miolo' },
+      { class: 'boas-vindas-miolo', tabindex: '-1' },
       logo,
       el('h1', { id: 'bv-titulo' }, el('span', {}, 'Toque.'), el('span', {}, 'O Ecoa'), el('span', {}, 'fala por você.')),
       el(
@@ -47,7 +47,8 @@ export function mostrarBoasVindas() {
   caixa.hidden = false;
   caixa.classList.add('boas-vindas');
   document.querySelector('#app').inert = true;
-  comecar.focus({ preventScroll: true });
+  // Foco no começo da caixa: o leitor de tela lê de cima, sem anel aceso num botão
+  caixa.querySelector('.boas-vindas-miolo').focus({ preventScroll: true });
 
   const mostrarAvisoVoz = () => {
     const s = voz.estadoVoz();

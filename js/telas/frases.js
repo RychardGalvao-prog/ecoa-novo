@@ -107,9 +107,15 @@ function atualizarAbas() {
   painel?.setAttribute('aria-labelledby', `aba-${categoriaAtual}`);
 }
 
-function cartaoFrase(frase, { destaque = false, larga = false } = {}) {
+/**
+ * O ícone do contexto só aparece nos Destaques, onde contextos se misturam.
+ * Dentro de um contexto ele seria repetido em todo cartão; lá só aparece o ícone
+ * que a pessoa escolheu para a frase.
+ */
+function cartaoFrase(frase, { destaque = false, larga = false, comIconeDoContexto = false } = {}) {
   const categoria = estado.categoriaPorId(frase.categoria);
   const texto = estado.preencherVariaveis(frase.texto);
+  const nomeIcone = frase.icone ?? (comIconeDoContexto ? categoria?.icone : null);
   return el(
     'li',
     { class: `item-frase${larga ? ' item--larga' : ''}` },
@@ -118,8 +124,8 @@ function cartaoFrase(frase, { destaque = false, larga = false } = {}) {
       { class: `cartao falavel afundavel${destaque ? ' cartao--destaque' : ''}` },
       el(
         'button',
-        { class: 'cartao-falar', type: 'button', dataset: { falar: frase.id } },
-        icone(frase.icone ?? categoria?.icone ?? 'chat-text'),
+        { class: `cartao-falar${nomeIcone ? '' : ' cartao-falar--sem-icone'}`, type: 'button', dataset: { falar: frase.id } },
+        nomeIcone ? icone(nomeIcone) : null,
         el('span', { class: 'cartao-texto' }, texto),
       ),
       el(
@@ -154,7 +160,7 @@ function renderizarPainel() {
     if (frasesFixadas.length) {
       conteudo.push(
         grade(
-          frasesFixadas.map((f) => cartaoFrase(f, { destaque: true, larga: f.texto.length > 30 })),
+          frasesFixadas.map((f) => cartaoFrase(f, { destaque: true, larga: f.texto.length > 30, comIconeDoContexto: true })),
           'Frases fixadas',
         ),
       );
@@ -174,7 +180,9 @@ function renderizarPainel() {
       .slice(0, 6);
     if (maisUsadas.length) {
       conteudo.push(el('h2', { class: 'titulo-secao', id: 'titulo-mais-usadas' }, 'Mais usadas'));
-      conteudo.push(grade(maisUsadas.map((f) => cartaoFrase(f, { larga: f.texto.length > 28 })), 'Mais usadas'));
+      conteudo.push(
+        grade(maisUsadas.map((f) => cartaoFrase(f, { larga: f.texto.length > 28, comIconeDoContexto: true })), 'Mais usadas'),
+      );
     }
     conteudo.push(el('ul', { class: 'grade-frases', style: 'margin-top: var(--e2)' }, botaoNova()));
   } else {

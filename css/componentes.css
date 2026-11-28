@@ -67,6 +67,10 @@
   border: var(--linha) solid #fff;
 }
 
+[data-tema='contraste'] .cartao-mais {
+  border-color: transparent;
+}
+
 /* Cartão de frase */
 .grade-frases {
   display: grid;
@@ -115,6 +119,13 @@
   /* Quebra no meio da palavra só se a palavra sozinha não couber na linha */
   overflow-wrap: break-word;
   hyphens: manual;
+}
+
+/* Sem ícone, o texto começa no alto e desvia só do botão de opções */
+.cartao-falar--sem-icone {
+  justify-content: flex-start;
+  min-height: calc(5rem * var(--escala-toque));
+  padding-right: calc(var(--toque) - var(--e1));
 }
 
 .cartao-falar .icone {
@@ -298,6 +309,11 @@ select.campo {
   margin: 0;
   padding: 0;
   min-width: 0;
+}
+
+/* Quatro opções ficam em 2x2, nunca 3 + 1 */
+.segmentado:has(> label:nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .segmentado label {
@@ -531,4 +547,11 @@ select.campo {
 
 .alerta p + p {
   margin-top: var(--e2);
+}
+
+/* Vale também para o destaque: sem ícone, o texto desvia do botão de opções */
+.cartao .cartao-falar.cartao-falar--sem-icone {
+  justify-content: flex-start;
+  min-height: calc(5rem * var(--escala-toque));
+  padding-right: calc(var(--toque) - var(--e1));
 }
