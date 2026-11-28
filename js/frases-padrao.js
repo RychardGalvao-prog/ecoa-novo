@@ -105,7 +105,5 @@ export const ICONES_FRASE = [
   'printer',
   'wifi-high',
   'phone',
-  'door-open',
   'warning',
-  'smiley',
 ];

@@ -509,6 +509,7 @@ select.campo {
   border-radius: var(--raio-m);
   background: var(--cor-quadro-1);
   color: var(--cor-sobre-quadro-1);
+  box-shadow: 0 0 0 3px var(--cor-fundo);
   font-weight: 700;
   transform: translateX(-50%);
 }

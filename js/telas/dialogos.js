@@ -134,15 +134,12 @@ export function abrirEditor({ id, texto = '', categoria = 'social', fixar = fals
     ),
   );
 
-  const iconeDoContexto = () => {
-    const escolhida = formulario.querySelector('input[name="categoria"]:checked')?.value;
-    return estado.categoriaPorId(escolhida)?.icone ?? 'chat-text';
-  };
+  // Sem ícone: o cartão mostra só o texto (nos Destaques entra o ícone do contexto)
   const opcaoPadrao = el(
     'label',
-    { title: 'Ícone do contexto' },
-    el('input', { type: 'radio', name: 'icone', value: '', checked: inicial.icone === null, 'aria-label': 'Ícone do contexto' }),
-    icone(estado.categoriaPorId(inicial.categoria)?.icone ?? 'chat-text', 'icone-do-contexto'),
+    { class: 'opcao-nenhum' },
+    el('input', { type: 'radio', name: 'icone', value: '', checked: inicial.icone === null }),
+    'Nenhum',
   );
   const opcoesIcone = ICONES_FRASE.map((nome) =>
     el(
@@ -187,18 +184,11 @@ export function abrirEditor({ id, texto = '', categoria = 'social', fixar = fals
       : null,
     el(
       'div',
-      { class: 'folha-rodape', style: 'margin-top:0' },
+      { class: 'folha-rodape editor-rodape' },
       el('button', { class: 'botao botao--secundario', type: 'button', onclick: () => dialogoEditor.close() }, 'Cancelar'),
       el('button', { class: 'botao botao--principal', type: 'submit' }, frase ? 'Salvar' : 'Criar frase'),
     ),
   );
-
-  formulario.addEventListener('change', (e) => {
-    if (e.target.name === 'categoria') {
-      const svgUso = formulario.querySelector('.icone-do-contexto use');
-      svgUso?.setAttribute('href', `assets/icones/sprite.svg#i-${iconeDoContexto()}`);
-    }
-  });
 
   formulario.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -248,9 +238,7 @@ const NOMES_ICONES = {
   printer: 'Impressora',
   'wifi-high': 'Wi-fi',
   phone: 'Telefone',
-  'door-open': 'Porta',
   warning: 'Atenção',
-  smiley: 'Rosto sorrindo',
 };
 
 function nomeDoIcone(nome) {

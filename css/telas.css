@@ -237,6 +237,8 @@
   border-radius: var(--raio-total);
   background: var(--cor-quadro-1);
   color: var(--cor-sobre-quadro-1);
+  /* Aro da cor do fundo: separa a barra dos cartões escuros por baixo */
+  box-shadow: 0 0 0 3px var(--cor-fundo);
   transform: translateX(-50%);
 }
 
@@ -538,6 +540,22 @@
   color: var(--cor-sobre-quadro-1);
 }
 
+.opcao-nenhum {
+  grid-column: span 2;
+  font-weight: 700;
+  font-size: var(--t-legenda);
+}
+
+/* Cancelar e salvar sempre à vista, mesmo com a folha rolando */
+.editor-rodape {
+  position: sticky;
+  bottom: calc((var(--e4) + var(--seguro-base)) * -1);
+  margin: 0 calc(var(--e4) * -1) calc((var(--e4) + var(--seguro-base)) * -1);
+  padding: var(--e3) var(--e4) calc(var(--e4) + var(--seguro-base));
+  background: var(--cor-fundo);
+  border-top: 1px solid var(--cor-linha);
+}
+
 .folha-texto {
   color: var(--cor-tinta-suave);
 }
@@ -710,6 +728,41 @@
   }
 
   .palco-dica {
+    display: none;
+  }
+
+  /* A abertura vira uma linha só: saudação e texto lado a lado */
+  .vista {
+    width: min(100%, 60rem);
+  }
+
+  .respostas {
+    width: min(100%, 60rem);
+  }
+
+  .abertura {
+    padding: var(--e3) var(--e7) var(--e3) var(--e4);
+  }
+
+  .abertura-saudacao {
+    display: inline;
+    font-size: var(--t-destaque);
+    margin: 0 var(--e2) 0 0;
+  }
+
+  .abertura-texto {
+    display: inline;
+  }
+
+  .contextos {
+    margin-top: var(--e3);
+  }
+
+  .grade-frases {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .resposta .icone {
     display: none;
   }
 
