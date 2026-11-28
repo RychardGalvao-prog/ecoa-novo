@@ -107,6 +107,22 @@ const MIGRACOES = {
 
 export class ErroDeDados extends Error {}
 
+/* Validação: dados vêm do localStorage ou de arquivos de terceiros, então nada é confiado */
+
+/** Nome de ícone do sprite: só letras minúsculas e hífen. Qualquer outra coisa vira o padrão. */
+function nomeDeIcone(valor, padrao) {
+  return typeof valor === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(valor) ? valor : padrao;
+}
+
+function numeroEntre(valor, minimo, maximo, padrao) {
+  const n = Number(valor);
+  return Number.isFinite(n) && n >= minimo && n <= maximo ? n : padrao;
+}
+
+function umDe(valor, opcoes, padrao) {
+  return opcoes.includes(valor) ? valor : padrao;
+}
+
 function lista(valor) {
   return Array.isArray(valor) ? valor : [];
 }
@@ -133,7 +149,7 @@ function normalizar(d) {
       id: f.id,
       texto: texto(f.texto, 300),
       categoria: typeof f.categoria === 'string' ? f.categoria : 'social',
-      icone: typeof f.icone === 'string' ? f.icone : null,
+      icone: nomeDeIcone(f.icone, null),
       cor: TONS.includes(f.cor) ? f.cor : null,
       foto: typeof f.foto === 'string' ? f.foto : null,
       textoCurto: texto(f.textoCurto, 30).trim() || null,
@@ -144,10 +160,10 @@ function normalizar(d) {
     }));
   const categorias = lista(d.categorias)
     .filter((c) => c && c.id && c.nome)
-    .map((c) => ({ id: c.id, nome: texto(c.nome, 40), icone: c.icone || 'map-pin', estilo: ESTILOS.includes(c.estilo) ? c.estilo : null }));
+    .map((c) => ({ id: c.id, nome: texto(c.nome, 40), icone: nomeDeIcone(c.icone, 'map-pin'), estilo: ESTILOS.includes(c.estilo) ? c.estilo : null }));
   const respostas = lista(d.respostas)
     .filter((r) => r && r.id && texto(r.rotulo).trim() && texto(r.texto).trim())
-    .map((r) => ({ id: r.id, rotulo: texto(r.rotulo, 30), texto: texto(r.texto, 200), icone: r.icone || 'chat-text' }));
+    .map((r) => ({ id: r.id, rotulo: texto(r.rotulo, 30), texto: texto(r.texto, 200), icone: nomeDeIcone(r.icone, 'chat-text') }));
   const idsRespostas = new Set((respostas.length ? respostas : base.respostas).map((r) => r.id));
   const perfis = lista(d.perfis)
     .filter((p) => p && p.id)
@@ -156,7 +172,7 @@ function normalizar(d) {
       return perfilNovo({
         id: p.id,
         nome: texto(p.nome, 40) || 'Perfil',
-        icone: typeof p.icone === 'string' ? p.icone : 'user-circle',
+        icone: nomeDeIcone(p.icone, 'user-circle'),
         fixadas: lista(p.fixadas).filter((id) => typeof id === 'string'),
         respostas: escolhidas.length === 4 ? escolhidas : RESPOSTAS_DOCA_PADRAO,
         voz: vozValida(p.voz),
@@ -168,7 +184,20 @@ function normalizar(d) {
   for (const padrao of base.variaveis) {
     if (!variaveis.some((v) => v.chave === padrao.chave)) variaveis.unshift({ ...padrao });
   }
-  const ajustes = { ...base.ajustes, ...(d.ajustes && typeof d.ajustes === 'object' ? d.ajustes : {}) };
+  const brutos = { ...base.ajustes, ...(d.ajustes && typeof d.ajustes === 'object' ? d.ajustes : {}) };
+  // Cada ajuste é checado: um valor estranho quebraria o layout (escala) ou as cores (destaque)
+  const ajustes = {
+    ...brutos,
+    tema: umDe(brutos.tema, ['sistema', 'claro', 'escuro', 'contraste'], 'sistema'),
+    corDestaque: typeof brutos.corDestaque === 'string' && /^#[0-9a-f]{6}$/i.test(brutos.corDestaque) ? brutos.corDestaque.toLowerCase() : null,
+    tamanhoTexto: umDe(Number(brutos.tamanhoTexto), [1, 1.2, 1.4], 1),
+    tamanhoBotoes: umDe(Number(brutos.tamanhoBotoes), [1, 1.2], 1),
+    vozURI: typeof brutos.vozURI === 'string' ? brutos.vozURI.slice(0, 300) : null,
+    velocidade: numeroEntre(brutos.velocidade, 0.5, 1.8, 1),
+    tom: numeroEntre(brutos.tom, 0.5, 1.5, 1),
+    vibracao: Boolean(brutos.vibracao),
+    som: Boolean(brutos.som),
+  };
   if (!AGRADECIMENTOS[ajustes.agradecimento]) ajustes.agradecimento = AJUSTES_PADRAO.agradecimento;
   if (!ESTILOS.includes(ajustes.estiloExibicao)) ajustes.estiloExibicao = 'grade';
   if (!['destro', 'canhoto', 'centro'].includes(ajustes.mao)) ajustes.mao = 'centro';

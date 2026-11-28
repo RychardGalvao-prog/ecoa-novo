@@ -44,6 +44,14 @@ const servidor = createServer(async (pedido, resposta) => {
   }
 });
 
+servidor.on('error', (erro) => {
+  if (erro.code === 'EADDRINUSE') {
+    console.error(`A porta ${porta} já está em uso. Feche o outro servidor ou rode: node servidor.mjs ${porta + 1}`);
+    process.exit(1);
+  }
+  throw erro;
+});
+
 servidor.listen(porta, () => {
   console.log(`Ecoa em http://localhost:${porta}`);
 });

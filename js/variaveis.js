@@ -36,12 +36,27 @@ function arrumar(texto) {
  * com omitirFaltantes ela sai do texto; sem isso, fica como está (para quem chama decidir).
  */
 export function preencher(texto, variaveis, { omitirFaltantes = false } = {}) {
-  const resultado = texto.replace(PADRAO, (inteiro, chave) => {
-    const valor = valorDe(chave, variaveis);
-    if (valor) return valor;
-    return omitirFaltantes ? '' : inteiro;
-  });
-  return omitirFaltantes ? arrumar(resultado) : resultado;
+  const trocar = (trecho, semValor) =>
+    trecho.replace(PADRAO, (inteiro, chave) => valorDe(chave, variaveis) || semValor(inteiro));
+  if (!omitirFaltantes) return trocar(texto, (inteiro) => inteiro);
+  if (!faltando(texto, variaveis).length) return trocar(texto, () => '');
+
+  // Sai a oração inteira que tem a variável vazia: "Meu nome é {nome}, estudo Letras." vira "Estudo Letras."
+  const oracoes = texto.match(/[^,;.!?]+[,;.!?]*/g) ?? [texto];
+  const mantidas = [];
+  for (const oracao of oracoes) {
+    if (faltando(oracao, variaveis).length) {
+      // Se a oração removida fechava a frase (. ! ?), a anterior herda esse fechamento
+      const fim = oracao.trim().match(/[.!?]+$/)?.[0];
+      if (fim && mantidas.length) mantidas[mantidas.length - 1] = mantidas.at(-1).replace(/[,;]\s*$/, fim);
+      continue;
+    }
+    mantidas.push(trocar(oracao, () => ''));
+  }
+  let resultado = arrumar(mantidas.join(''));
+  // Se nada sobrou (a frase inteira dependia da variável), cai para tirar só a variável
+  if (!resultado.replace(/[\s,;.!?]/g, '')) resultado = arrumar(trocar(texto, () => ''));
+  return resultado.charAt(0).toUpperCase() + resultado.slice(1);
 }
 
 /** Partes para desenhar o texto: variáveis preenchidas ou vazias ficam marcadas. */

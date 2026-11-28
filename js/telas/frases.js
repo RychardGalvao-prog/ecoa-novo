@@ -10,6 +10,8 @@ let categoriaAtual = DESTAQUES;
 let organizando = false;
 let vista;
 let ganchos;
+// Um observador só para a máscara dos contextos; cada redesenho troca o alvo
+let observadorTrilho = null;
 
 export const ESTILOS = [
   { id: 'grade', nome: 'Grade', icone: 'squares-four' },
@@ -233,15 +235,21 @@ function grade(itens, rotulo, estilo) {
 }
 
 function botaoNova() {
-  return el('li', { class: 'item-frase item--larga-se-lista' }, el('button', { class: 'cartao-nova afundavel', type: 'button' }, icone('plus'), 'Nova frase'));
+  return el('li', { class: 'item-frase' }, el('button', { class: 'cartao-nova afundavel', type: 'button' }, icone('plus'), 'Nova frase'));
 }
 
 /** Coloca as fotos nas <img> depois de desenhar (o IndexedDB é assíncrono). */
 function hidratarFotos(raiz) {
   for (const img of raiz.querySelectorAll('img[data-foto]')) {
     urlDaFoto(img.dataset.foto).then((url) => {
-      if (url) img.src = url;
-      else img.closest('.cartao')?.classList.remove('cartao--com-foto');
+      if (url) {
+        img.src = url;
+        return;
+      }
+      // Foto sumiu (apagada ou não importada): tira a imagem vazia em vez de mostrar ícone quebrado
+      img.closest('.cartao')?.classList.remove('cartao--com-foto');
+      img.closest('.cartao-falar')?.classList.add('cartao-falar--sem-icone');
+      img.remove();
     });
   }
 }
@@ -436,6 +444,16 @@ function blocoPerfil() {
   );
 }
 
+/** Versão da pílula para a fileira dos contextos, usada só em paisagem baixa. */
+function blocoPerfilCompacto() {
+  const perfil = estado.perfilAtivo();
+  return el(
+    'button',
+    { class: 'perfil-pilula perfil-pilula--compacta', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Perfil: ${perfil.nome}. Trocar de perfil` },
+    icone(perfil.icone),
+  );
+}
+
 function blocoInicial() {
   const dados = estado.obter();
   const botaoMais = el(
@@ -538,6 +556,8 @@ export function renderizarFrases() {
     el(
       'nav',
       { class: 'contextos', 'aria-label': 'Contextos' },
+      // Em paisagem baixa a pílula de perfil vem para esta fileira (ver telas.css)
+      blocoPerfilCompacto(),
       trilho,
       el(
         'button',
@@ -551,7 +571,9 @@ export function renderizarFrases() {
   renderizarPainel();
   trilho.scrollLeft = rolagemTrilho;
   requestAnimationFrame(() => atualizarMascaraTrilho(trilho));
-  new ResizeObserver(() => atualizarMascaraTrilho(trilho)).observe(trilho);
+  observadorTrilho?.disconnect();
+  observadorTrilho = new ResizeObserver(() => atualizarMascaraTrilho(trilho));
+  observadorTrilho.observe(trilho);
 }
 
 /* Folha de exibição: estilo, escopo e organizar */

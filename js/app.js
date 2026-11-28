@@ -145,7 +145,14 @@ function falarFrase(textoBruto, origem, extra = {}) {
     return;
   }
   pedirVariaveis(faltam, {
-    aoFalar: ({ omitir }) => falar(estado.preencherVariaveis(textoBruto, { omitirFaltantes: omitir }), origem, extra),
+    aoFalar: ({ omitir }) => {
+      // Salvar a variável redesenha a tela: o cartão de origem pode ter sido trocado por um novo
+      const atual =
+        origem?.isConnected || !extra.fraseId
+          ? origem
+          : document.querySelector(`[data-falar="${CSS.escape(extra.fraseId)}"]`)?.closest('.falavel');
+      falar(estado.preencherVariaveis(textoBruto, { omitirFaltantes: omitir }), atual ?? null, extra);
+    },
   });
 }
 

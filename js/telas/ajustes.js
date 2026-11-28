@@ -466,7 +466,13 @@ function aoMudar(e) {
   if (type === 'range') estado.mudarAjuste(name, Number(value));
 }
 
-let temporizadorTexto = 0;
+// Um temporizador por campo: trocar de campo no meio da digitação não perde o que foi digitado
+const temporizadores = new Map();
+
+function salvarDepois(campo, acao) {
+  clearTimeout(temporizadores.get(campo));
+  temporizadores.set(campo, setTimeout(acao, 400));
+}
 
 function aoDigitar(e) {
   const { name, value, type } = e.target;
@@ -476,14 +482,13 @@ function aoDigitar(e) {
     e.target.setAttribute('aria-valuetext', formatarFator(value));
     return;
   }
-  clearTimeout(temporizadorTexto);
   if (name === 'abertura-texto') {
-    temporizadorTexto = setTimeout(() => {
+    salvarDepois(name, () => {
       const texto = value.trim();
       if (texto) estado.atualizar((d) => (d.abertura.texto = texto), 'abertura');
-    }, 400);
+    });
   } else if (e.target.dataset.variavel) {
     const chave = e.target.dataset.variavel;
-    temporizadorTexto = setTimeout(() => estado.definirVariavel(chave, value), 400);
+    salvarDepois(`var-${chave}`, () => estado.definirVariavel(chave, value));
   }
 }
