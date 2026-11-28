@@ -1,9 +1,14 @@
-// Modo Palco: a frase em tela cheia, enorme, para mostrar ao atendente.
-// Tocar na frase repete a fala. O botão Fechar fica fora da área medida e nunca é coberto.
+// Modo Palco: a frase em tela cheia, enorme, para mostrar a quem está atendendo.
+// - Tocar na frase repete a fala (com o eco saindo do centro).
+// - O botão Fechar fica fora da área medida e nunca é coberto.
+// - "Virar" leva a mesma frase para o modo "mostrar ao atendente" (virada 180°).
+// - A palavra falada acende (js/destaque.js), quando a voz manda o evento boundary.
+// - Com a apresentação, mostra nome grande, curso e texto (proporções em em).
 
 import { ajustarAoEspaco } from './ajuste-texto.js';
 import { iniciarEcoPalco } from './animacoes.js';
 import * as voz from './voz.js';
+import { prepararPalavras, aoFalarPalavras } from './destaque.js';
 
 let palco;
 let area;
@@ -13,6 +18,8 @@ let eco = null;
 let quadroPendente = 0;
 let focoAnterior = null;
 let aoFecharPedido = () => {};
+let aoVirarPedido = () => {};
+let comApresentacao = false;
 
 function reajustar() {
   cancelAnimationFrame(quadroPendente);
@@ -21,7 +28,8 @@ function reajustar() {
   });
 }
 
-export function iniciarPalco({ aoFechar }) {
+export function iniciarPalco({ aoFechar, aoVirar }) {
+  aoVirarPedido = aoVirar ?? (() => {});
   palco = document.querySelector('#palco');
   area = palco.querySelector('.palco-area');
   texto = palco.querySelector('.palco-texto');
@@ -29,6 +37,7 @@ export function iniciarPalco({ aoFechar }) {
   aoFecharPedido = aoFechar;
 
   palco.querySelector('.palco-fechar').addEventListener('click', () => aoFecharPedido());
+  palco.querySelector('.palco-virar')?.addEventListener('click', () => aoVirarPedido(fraseFalada));
   area.addEventListener('click', () => falarNoPalco());
   palco.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -52,6 +61,8 @@ function falarNoPalco() {
   eco = iniciarEcoPalco(palco);
   anuncio.textContent = '';
   const falou = voz.falar(frase, {
+    // O destaque só vale quando o texto na tela é o mesmo que é falado (não na apresentação)
+    ...(comApresentacao ? {} : aoFalarPalavras(texto)),
     aoTerminar: () => {
       eco?.parar();
       eco = null;
@@ -95,6 +106,7 @@ export function abrirPalco(conteudo, { falarAoAbrir = false } = {}) {
   focoAnterior = document.activeElement;
   // Fecha o teclado virtual antes de medir
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  comApresentacao = Boolean(apresentacao);
   if (apresentacao) {
     texto.classList.add('palco-texto--apresentacao');
     texto.replaceChildren(
@@ -106,7 +118,7 @@ export function abrirPalco(conteudo, { falarAoAbrir = false } = {}) {
     );
   } else {
     texto.classList.remove('palco-texto--apresentacao');
-    texto.replaceChildren(...nosDoTexto(frase));
+    prepararPalavras(texto, frase);
   }
   area.setAttribute('aria-label', `Repetir: ${frase}`);
   palco.hidden = false;

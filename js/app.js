@@ -9,8 +9,10 @@ import { icone, el, avisar, mostrarFaixa, limparFaixa, faixaOcupadaPor } from '.
 import { vibrar, somDeFala } from './retorno.js';
 import { limparOrfas } from './fotos.js';
 import { iniciarPalco, abrirPalco, fecharPalco, palcoAberto } from './palco.js';
+import { iniciarAtendente, abrirAtendente, fecharAtendente, atendenteAberto } from './telas/atendente.js';
 import { iniciarFrases, renderizarFrases, textoInicial, atualizarSaudacao } from './telas/frases.js';
-import { iniciarDialogos, abrirAcoes, abrirEditor, pedirVariaveis } from './telas/dialogos.js';
+import { iniciarDialogos, abrirAcoes, abrirEditor, pedirVariaveis, escolherLacunas } from './telas/dialogos.js';
+import { lacunasDoTexto } from './lacunas.js';
 import { iniciarEscrever, renderizarHistorico, renderizarSugestoes, focarCampo } from './telas/escrever.js';
 import { iniciarAjustes, renderizarAjustes } from './telas/ajustes.js';
 import { iniciarPerfis, renderizarPerfis, abrirSeletorDePerfil } from './telas/perfis.js';
@@ -137,23 +139,45 @@ function falar(texto, origem, { fraseId, ponto, mostrarBarra: comBarra = true } 
   }
 }
 
-/** Fala uma frase com variáveis: se faltar valor, pergunta antes (nunca fala "chave nome"). */
-function falarFrase(textoBruto, origem, extra = {}) {
-  const faltam = estado.variaveisFaltando(textoBruto);
+/**
+ * Resolve uma frase antes de usar: primeiro as lacunas ({?lista}, escolhidas na hora em cartões),
+ * depois as variáveis vazias ({nome}, perguntadas uma vez). aoPronto recebe o texto final
+ * dentro do último toque da pessoa, então a fala continua liberada no iPhone.
+ */
+function resolverFrase(textoBruto, aoPronto) {
+  const listas = lacunasDoTexto(textoBruto);
+  if (listas.length) {
+    escolherLacunas(textoBruto, listas, (completo) => resolverVariaveis(completo, aoPronto));
+    return;
+  }
+  resolverVariaveis(textoBruto, aoPronto);
+}
+
+function resolverVariaveis(texto, aoPronto) {
+  const faltam = estado.variaveisFaltando(texto);
   if (!faltam.length) {
-    falar(estado.preencherVariaveis(textoBruto), origem, extra);
+    aoPronto(estado.preencherVariaveis(texto));
     return;
   }
   pedirVariaveis(faltam, {
-    aoFalar: ({ omitir }) => {
-      // Salvar a variável redesenha a tela: o cartão de origem pode ter sido trocado por um novo
-      const atual =
-        origem?.isConnected || !extra.fraseId
-          ? origem
-          : document.querySelector(`[data-falar="${CSS.escape(extra.fraseId)}"]`)?.closest('.falavel');
-      falar(estado.preencherVariaveis(textoBruto, { omitirFaltantes: omitir }), atual ?? null, extra);
-    },
+    aoFalar: ({ omitir }) => aoPronto(estado.preencherVariaveis(texto, { omitirFaltantes: omitir })),
   });
+}
+
+/** Salvar uma variável ou escolher numa folha redesenha a tela: acha o cartão novo para o eco. */
+function origemAtual(origem, fraseId) {
+  if (origem?.isConnected || !fraseId) return origem ?? null;
+  return document.querySelector(`[data-falar="${CSS.escape(fraseId)}"]`)?.closest('.falavel') ?? null;
+}
+
+/** Fala uma frase com lacunas e variáveis: nunca fala "chave nome" nem "lacuna". */
+function falarFrase(textoBruto, origem, extra = {}) {
+  resolverFrase(textoBruto, (final) => falar(final, origemAtual(origem, extra.fraseId), extra));
+}
+
+/** Mostra uma frase (com lacunas e variáveis resolvidas) no Palco ou para o atendente. */
+function mostrarFrase(textoBruto, destino = 'palco') {
+  resolverFrase(textoBruto, (final) => (destino === 'atendente' ? mostrarAoAtendente(final) : mostrarNoPalco(final)));
 }
 
 let avisouSemVoz = false;
@@ -176,6 +200,8 @@ function avisarSemVoz(forcar = false) {
 /* Palco e rotas */
 
 let palcoConteudo = null;
+let atendenteTexto = '';
+// true quando o Palco/atendente foi aberto por dentro do app (então Fechar = voltar no histórico)
 let entrouNoPalcoPeloApp = false;
 
 /** @param {string|{texto:string, apresentacao?:object}} conteudo */
@@ -186,6 +212,27 @@ function mostrarNoPalco(conteudo) {
   entrouNoPalcoPeloApp = true;
   if (location.hash === '#palco') abrirPalco(palcoConteudo, { falarAoAbrir: true });
   else location.hash = '#palco';
+}
+
+/** Mostra a frase virada 180° para o atendente (rota #atendente, para o Voltar funcionar). */
+function mostrarAoAtendente(texto) {
+  atendenteTexto = texto;
+  voz.parar();
+  limparFaixa('fala');
+  // Vindo do Palco, troca a rota em vez de empilhar: Voltar leva para onde a pessoa estava antes
+  if (location.hash === '#palco') {
+    location.replace('#atendente');
+    return;
+  }
+  entrouNoPalcoPeloApp = true;
+  if (location.hash === '#atendente') abrirAtendente(texto, { falarAoAbrir: true });
+  else location.hash = '#atendente';
+}
+
+/** Do atendente para o Palco, com a mesma frase. */
+function doAtendenteParaPalco(texto) {
+  palcoConteudo = { texto };
+  location.replace('#palco');
 }
 
 function fecharPalcoPedido() {
@@ -208,7 +255,7 @@ let vistaAtual = null;
 
 function rotaAtual() {
   const nome = location.hash.replace('#', '');
-  if (nome === 'palco') return 'palco';
+  if (nome === 'palco' || nome === 'atendente') return nome;
   return VISTAS[nome] ? nome : 'inicio';
 }
 
@@ -219,10 +266,21 @@ function aplicarRota() {
       location.replace('#inicio');
       return;
     }
+    if (atendenteAberto()) fecharAtendente();
     abrirPalco(palcoConteudo, { falarAoAbrir: true });
     return;
   }
+  if (rota === 'atendente') {
+    if (!atendenteTexto) {
+      location.replace('#inicio');
+      return;
+    }
+    if (palcoAberto()) fecharPalco();
+    abrirAtendente(atendenteTexto, { falarAoAbrir: true });
+    return;
+  }
   if (palcoAberto()) fecharPalco();
+  if (atendenteAberto()) fecharAtendente();
   if (rota === vistaAtual) return;
 
   const anterior = vistaAtual;
@@ -397,6 +455,9 @@ function iniciar() {
     falar,
     falarFrase,
     mostrarNoPalco,
+    mostrarAoAtendente,
+    mostrarFrase,
+    resolverFrase,
     abrirAcoes,
     abrirEditor,
     abrirSeletorDePerfil,
@@ -408,7 +469,8 @@ function iniciar() {
   iniciarEscrever(ganchos);
   iniciarAjustes(ganchos);
   iniciarPerfis(ganchos);
-  iniciarPalco({ aoFechar: fecharPalcoPedido });
+  iniciarPalco({ aoFechar: fecharPalcoPedido, aoVirar: mostrarAoAtendente });
+  iniciarAtendente({ aoFechar: fecharPalcoPedido, irParaPalco: doAtendenteParaPalco });
   iniciarOnboarding({
     falar,
     aoTerminar: () => {
@@ -439,7 +501,7 @@ function iniciar() {
   });
 
   // Se o app abrir direto em #palco, não há frase: volta à tela de partida
-  if (rotaAtual() === 'palco' || !location.hash) history.replaceState(null, '', rotaInicial());
+  if (rotaAtual() === 'palco' || rotaAtual() === 'atendente' || !location.hash) history.replaceState(null, '', rotaInicial());
   aplicarRota();
   medirAltura();
   setInterval(atualizarSaudacao, 60 * 1000);

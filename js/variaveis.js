@@ -42,7 +42,12 @@ export function preencher(texto, variaveis, { omitirFaltantes = false } = {}) {
   if (!faltando(texto, variaveis).length) return trocar(texto, () => '');
 
   // Sai a oração inteira que tem a variável vazia: "Meu nome é {nome}, estudo Letras." vira "Estudo Letras."
-  const oracoes = texto.match(/[^,;.!?]+[,;.!?]*/g) ?? [texto];
+  // As lacunas ({?lista}) têm "?" dentro; ficam protegidas para não partirem a oração ao meio.
+  const lacunas = [];
+  const protegido = texto.replace(/\{\?[a-z0-9_-]+\}/gi, (l) => `\u0001${lacunas.push(l) - 1}\u0001`);
+  const oracoes = (protegido.match(/[^,;.!?]+[,;.!?]*/g) ?? [protegido]).map((o) =>
+    o.replace(/\u0001(\d+)\u0001/g, (_, i) => lacunas[Number(i)]),
+  );
   const mantidas = [];
   for (const oracao of oracoes) {
     if (faltando(oracao, variaveis).length) {

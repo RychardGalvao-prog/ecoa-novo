@@ -1,5 +1,13 @@
 // Esquema de dados do Ecoa e migrações entre versões.
-// Toda leitura (localStorage ou arquivo importado) passa por migrar().
+// Toda leitura (localStorage ou arquivo importado) passa por migrar(), que:
+//   1. aplica as migrações em sequência (1 -> 2 -> 3), cada uma pequena e testada;
+//   2. normaliza o resultado, validando cada campo, porque backups vêm de fora.
+// Histórico do esquema:
+//   v1 (Fase 1) frases, contextos, perfis com fixadas, abertura, histórico, ajustes
+//   v2 (Fase 2) variáveis em lista, apresentação, banco de respostas, voz por perfil, fotos, estilos
+//   v3 (Fase 3) listas de lacuna, respostas do atendente, frases de emergência, linha de apoio
+// A ficha de emergência NÃO fica aqui: mora em js/emergencia-dados.js, fora do backup padrão.
+// Testes: node ferramentas/testar-migracao.mjs (dados reais das Fases 1 e 2).
 
 import {
   CATEGORIAS,
@@ -10,9 +18,13 @@ import {
   AGRADECIMENTOS,
   ABERTURA_PADRAO,
   VARIAVEIS_PADRAO,
+  LISTAS_PADRAO,
+  RESPOSTAS_ATENDENTE,
+  FRASES_EMERGENCIA,
+  LINHA_APOIO_PADRAO,
 } from './frases-padrao.js';
 
-export const VERSAO_ESQUEMA = 2;
+export const VERSAO_ESQUEMA = 3;
 
 const ESTILOS = ['grade', 'lista', 'icones', 'grande'];
 const TONS = ['escuro', 'medio', 'claro', 'contorno'];
@@ -35,7 +47,19 @@ export const AJUSTES_PADRAO = {
   mao: 'centro', // destro | canhoto | centro
   vibracao: true,
   som: false,
+  linhaApoio: LINHA_APOIO_PADRAO, // "mostrar ao atendente"
+  emergenciaRepetir: false, // repetir a frase de emergência até tocar em Parar
+  reconhecimentoVoz: false, // microfone na conversa (precisa de internet)
 };
+
+/** Listas no formato do esquema: opções com id, para poderem ser editadas uma a uma. */
+function listasIniciais() {
+  return LISTAS_PADRAO.map((l) => ({ id: l.id, nome: l.nome, icone: l.icone, opcoes: l.opcoes.map((texto, i) => ({ id: `${l.id}-${i + 1}`, texto })) }));
+}
+
+function textosComId(textos, prefixo) {
+  return textos.map((texto, i) => ({ id: `${prefixo}-${i + 1}`, texto }));
+}
 
 function ajustesIniciais() {
   // Quem pede menos movimento começa sem vibração
@@ -59,6 +83,9 @@ export function dadosIniciais() {
     abertura: { texto: ABERTURA_PADRAO, saudacaoPorHorario: true },
     apresentacao: { ativa: false, mostrarNome: true, mostrarCurso: true },
     variaveis: VARIAVEIS_PADRAO.map((v) => ({ ...v })),
+    listas: listasIniciais(),
+    respostasAtendente: textosComId(RESPOSTAS_ATENDENTE, 'ra'),
+    frasesEmergencia: textosComId(FRASES_EMERGENCIA, 'fe'),
     historico: [],
     ajustes: ajustesIniciais(),
   };
@@ -101,6 +128,25 @@ const MIGRACOES = {
         // Na Fase 1, "neutro" mostrava Obrigado(a) e falava "Obrigado": mantém o que era falado
         agradecimento: agradecimentoAntigo === 'obrigada' ? 'obrigada' : 'obrigado',
       },
+    };
+  },
+
+  // Fase 2 para Fase 3: lacunas, conversa, emergência, mostrar ao atendente
+  3: (d) => {
+    const agora = new Date().toISOString();
+    const frases = Array.isArray(d.frases) ? [...d.frases] : [];
+    // As frases com lacuna novas entram para quem já usa (sem duplicar se já existirem)
+    for (const nova of FRASES_PADRAO.filter((f) => f.texto.includes('{?'))) {
+      if (!frases.some((f) => f.id === nova.id)) frases.push({ ...nova, foto: null, textoCurto: null, usos: 0, ultimoUso: null, criadaEm: agora });
+    }
+    return {
+      ...d,
+      versaoEsquema: 3,
+      frases,
+      listas: listasIniciais(),
+      respostasAtendente: textosComId(RESPOSTAS_ATENDENTE, 'ra'),
+      frasesEmergencia: textosComId(FRASES_EMERGENCIA, 'fe'),
+      ajustes: { ...(d.ajustes ?? {}), linhaApoio: LINHA_APOIO_PADRAO, emergenciaRepetir: false, reconhecimentoVoz: false },
     };
   },
 };
@@ -202,6 +248,28 @@ function normalizar(d) {
   if (!ESTILOS.includes(ajustes.estiloExibicao)) ajustes.estiloExibicao = 'grade';
   if (!['destro', 'canhoto', 'centro'].includes(ajustes.mao)) ajustes.mao = 'centro';
   if (!['tocar', 'digitar', 'ambos'].includes(ajustes.modoComunicacao)) ajustes.modoComunicacao = 'tocar';
+  ajustes.linhaApoio = texto(ajustes.linhaApoio, 200).trim() || LINHA_APOIO_PADRAO;
+  ajustes.emergenciaRepetir = Boolean(ajustes.emergenciaRepetir);
+  ajustes.reconhecimentoVoz = Boolean(ajustes.reconhecimentoVoz);
+  // Listas de lacuna: id curto e seguro (vai dentro do texto das frases), opções com texto
+  const listas = lista(d.listas)
+    .filter((l) => l && /^[a-z0-9_-]{1,30}$/i.test(l.id ?? '') && texto(l.nome).trim())
+    .map((l) => ({
+      id: l.id,
+      nome: texto(l.nome, 30).trim(),
+      icone: nomeDeIcone(l.icone, 'list'),
+      opcoes: lista(l.opcoes)
+        .filter((o) => o && texto(o.texto).trim())
+        .slice(0, 40)
+        .map((o, i) => ({ id: typeof o.id === 'string' ? o.id.slice(0, 40) : `${l.id}-${i + 1}`, texto: texto(o.texto, 60).trim() })),
+    }));
+  const textosValidos = (itens, prefixo, maximo) =>
+    lista(itens)
+      .filter((x) => x && texto(x.texto).trim())
+      .slice(0, 20)
+      .map((x, i) => ({ id: typeof x.id === 'string' ? x.id.slice(0, 40) : `${prefixo}-${i + 1}`, texto: texto(x.texto, maximo).trim() }));
+  const respostasAtendente = textosValidos(d.respostasAtendente, 'ra', 60);
+  const frasesEmergencia = textosValidos(d.frasesEmergencia, 'fe', 120);
   const apresentacao = d.apresentacao && typeof d.apresentacao === 'object' ? d.apresentacao : {};
 
   return {
@@ -222,6 +290,9 @@ function normalizar(d) {
       mostrarCurso: apresentacao.mostrarCurso !== false,
     },
     variaveis,
+    listas,
+    respostasAtendente: respostasAtendente.length ? respostasAtendente : base.respostasAtendente,
+    frasesEmergencia: frasesEmergencia.length ? frasesEmergencia : base.frasesEmergencia,
     historico: lista(d.historico)
       .filter((h) => h && texto(h.texto).trim())
       .slice(0, 20)

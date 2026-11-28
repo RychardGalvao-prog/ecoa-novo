@@ -84,12 +84,29 @@
     <div class="palco" id="palco" role="dialog" aria-modal="true" aria-label="Palco" hidden>
       <div class="palco-barra">
         <p class="palco-dica">Toque na frase para repetir</p>
+        <button class="botao botao--secundario palco-virar" type="button" aria-label="Virar a frase para o atendente">Virar</button>
         <button class="botao palco-fechar" type="button">Fechar</button>
       </div>
       <button class="palco-area" type="button">
         <span class="palco-eco" aria-hidden="true"></span>
         <span class="palco-texto"></span>
       </button>
+    </div>
+
+    <!-- Mostrar ao atendente: a faixa do usuário vem primeiro no DOM (leitura), mas fica embaixo na tela -->
+    <div class="atendente" id="atendente" role="dialog" aria-modal="true" aria-label="Mostrar ao atendente" hidden>
+      <div class="atendente-barra" role="group" aria-label="Controles">
+        <button class="botao atendente-fechar" type="button" data-atendente="fechar">Fechar</button>
+        <button class="botao botao--secundario" type="button" data-atendente="repetir">Repetir</button>
+        <button class="botao botao--secundario" type="button" data-atendente="palco">Palco</button>
+      </div>
+      <div class="atendente-virado">
+        <button class="atendente-area" type="button">
+          <span class="palco-eco" aria-hidden="true"></span>
+          <span class="atendente-texto palco-texto"></span>
+        </button>
+        <p class="atendente-apoio"></p>
+      </div>
     </div>
 
     <div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="ob-titulo" hidden></div>

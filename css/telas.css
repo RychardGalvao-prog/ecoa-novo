@@ -668,11 +668,19 @@
     display: none;
   }
 
+  /* Fechar e Virar empilhados no canto, dentro da reserva de 7,5rem */
   .palco-barra {
     position: absolute;
     top: 0;
     right: 0;
     z-index: 2;
+    flex-direction: column;
+    align-items: stretch;
+    width: calc(7.5rem + var(--seguro-dir));
+  }
+
+  .palco-virar {
+    margin-left: 0;
   }
 
   .palco {
@@ -1449,4 +1457,203 @@ p.alerta {
     grid-auto-flow: column;
     padding-inline: var(--e3);
   }
+}
+
+/* ===== Fase 3: lacunas ===== */
+
+.lacuna-bloco {
+  white-space: nowrap;
+}
+
+/* No cartão, a lacuna é um traço tracejado do tamanho de duas letras largas */
+.lacuna {
+  display: inline-block;
+  min-width: 2.5em;
+  border-bottom: 3px dashed currentColor;
+  line-height: 1;
+  vertical-align: baseline;
+}
+
+/* Folha de escolha: cartões grandes, duas colunas, fáceis de acertar com o polegar */
+.grade-lacuna {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e2);
+}
+
+.lacuna-opcao {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--e2);
+  min-height: calc(4rem * var(--escala-toque));
+  padding: var(--e3) var(--e4);
+  border-radius: var(--raio-m);
+  background: var(--cor-papel);
+  border: var(--linha) solid var(--borda-cartao);
+  color: var(--cor-tinta);
+  font-size: var(--t-frase);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.lacuna-opcao--outra {
+  background: none;
+  border: var(--linha) dashed var(--cor-linha-forte);
+  color: var(--cor-tinta-suave);
+}
+
+.lacuna-outra {
+  display: grid;
+  gap: var(--e2);
+  margin-top: var(--e4);
+}
+
+.chip--lacuna {
+  border-style: dashed;
+}
+
+/* Ajustes: listas de opções */
+.lista-opcoes {
+  display: grid;
+  gap: var(--e3);
+  padding: var(--e4);
+  border-radius: var(--raio-m);
+  background: var(--cor-papel);
+  border: var(--linha) solid var(--borda-cartao);
+}
+
+.lista-opcoes summary {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: var(--toque);
+  font-weight: 700;
+  font-size: var(--t-frase);
+  cursor: pointer;
+  list-style: none;
+}
+
+.lista-opcoes summary::-webkit-details-marker {
+  display: none;
+}
+
+.lista-opcoes summary .dica {
+  margin-left: auto;
+}
+
+.lista-opcoes[open] summary {
+  margin-bottom: var(--e3);
+}
+
+.lista-opcoes-corpo {
+  display: grid;
+  gap: var(--e2);
+}
+
+/* ===== Fase 3: mostrar ao atendente ===== */
+
+.atendente {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  height: var(--altura-visivel, 100dvh);
+  background: var(--cor-papel);
+  color: var(--cor-tinta);
+}
+
+/* A parte virada 180° fica em cima, para quem está do outro lado do balcão */
+.atendente-virado {
+  order: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  transform: rotate(180deg);
+  padding: var(--e3) calc(var(--e5) + var(--seguro-dir)) calc(var(--e4) + var(--seguro-topo)) calc(var(--e5) + var(--seguro-esq));
+}
+
+.atendente-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: var(--e3) 0;
+  overflow: hidden;
+  text-align: center;
+  color: inherit;
+}
+
+.atendente-area:focus-visible {
+  outline-offset: -8px;
+  box-shadow: none;
+}
+
+.atendente-apoio {
+  flex: none;
+  padding-top: var(--e3);
+  border-top: var(--linha) solid var(--cor-linha);
+  font-size: var(--t-frase);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--cor-tinta-suave);
+}
+
+/* A faixa do usuário fica embaixo, na posição normal */
+.atendente-barra {
+  order: 2;
+  display: flex;
+  gap: var(--e2);
+  padding: var(--e2) calc(var(--e3) + var(--seguro-dir)) calc(var(--e2) + var(--seguro-base)) calc(var(--e3) + var(--seguro-esq));
+  border-top: var(--linha) solid var(--cor-linha-forte);
+  background: var(--cor-fundo);
+}
+
+.atendente-barra .botao {
+  flex: 1;
+  border-radius: var(--raio-total);
+}
+
+.atendente-fechar {
+  background: var(--cor-quadro-1);
+  border-color: var(--cor-quadro-1);
+  color: var(--cor-sobre-quadro-1);
+}
+
+.atendente.falando .atendente-area {
+  box-shadow: inset 0 0 0 6px var(--cor-voz);
+}
+
+[data-mao='canhoto'] .atendente-barra {
+  flex-direction: row-reverse;
+}
+
+/* Palco: o botão Virar entra na barra; em telas estreitas a dica sai para caber */
+.palco-virar {
+  flex: none;
+  margin-left: auto;
+  border-radius: var(--raio-total);
+}
+
+@media (max-width: 30rem) {
+  .palco-dica {
+    display: none;
+  }
+}
+
+/* ===== Fase 3: destaque da palavra falada ===== */
+
+/* Lima é a voz: a palavra sendo dita ganha fundo lima. Sem animação (troca de classe). */
+.palavra--atual {
+  background: var(--cor-voz);
+  color: var(--cor-sobre-voz);
+  border-radius: 0.12em;
+  box-shadow: 0 0 0 0.06em var(--cor-voz);
 }

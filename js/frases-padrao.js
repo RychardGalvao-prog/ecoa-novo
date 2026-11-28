@@ -1,5 +1,7 @@
-// Conteúdo inicial do Ecoa: contextos, frases padrão e respostas rápidas.
-// Frases padrão têm id estável (p-...) para poderem ser restauradas.
+// Conteúdo inicial do Ecoa: contextos, frases padrão, respostas rápidas, listas de lacuna,
+// respostas do atendente, frases de emergência e textos padrão.
+// Frases padrão têm id estável (p-<contexto>-<posição>) para poderem ser restauradas;
+// por isso frases novas sempre entram no FIM da lista de cada contexto.
 
 export const CATEGORIAS = [
   { id: 'secretaria', nome: 'Secretaria', icone: 'identification-card' },
@@ -19,6 +21,7 @@ const porCategoria = {
     'Isso pode ser pedido pelo SIGAA?',
     'Preciso falar com a coordenação do meu curso.',
     'Onde eu faço o trancamento de disciplina?',
+    'Preciso falar com {?pessoas}.',
   ],
   biblioteca: [
     'Quero pegar este livro emprestado.',
@@ -36,6 +39,7 @@ const porCategoria = {
     'Pode colocar um pouco mais?',
     'É só isso, por favor.',
     'Onde fica a fila?',
+    'Quero {?ru}, por favor.',
   ],
   social: [
     'Oi! Tudo bem?',
@@ -46,6 +50,7 @@ const porCategoria = {
     'Vamos fazer o trabalho juntos?',
     'Me manda uma mensagem no celular?',
     'Até mais!',
+    'Onde fica {?lugares}?',
   ],
   emergencia: [
     'Preciso de ajuda, por favor.',
@@ -152,4 +157,60 @@ export const ICONES_FRASE = [
   'wifi-high',
   'phone',
   'warning',
+];
+
+/* Fase 3 */
+
+/** Listas de opções para as lacunas: {?lugares} numa frase abre a lista "lugares". */
+export const LISTAS_PADRAO = [
+  {
+    id: 'lugares',
+    nome: 'Lugares',
+    icone: 'map-pin',
+    opcoes: ['a biblioteca', 'o RU', 'o banheiro', 'a secretaria do curso', 'a coordenação', 'a sala de aula', 'a saída', 'o ponto de ônibus'],
+  },
+  {
+    id: 'pessoas',
+    nome: 'Pessoas',
+    icone: 'user-circle',
+    opcoes: ['a coordenação', 'o professor', 'a professora', 'a secretaria', 'alguém da acessibilidade', 'o atendente'],
+  },
+  {
+    id: 'ru',
+    nome: 'No RU',
+    icone: 'fork-knife',
+    opcoes: ['uma refeição', 'o almoço', 'o jantar', 'água', 'a sobremesa', 'um talher'],
+  },
+];
+
+/** Respostas prontas do atendente no modo conversa (não são faladas, só mostradas). */
+export const RESPOSTAS_ATENDENTE = [
+  'Sim',
+  'Não',
+  'Aguarde um momento',
+  'Volte amanhã',
+  'Procure outro setor',
+  'Pode repetir?',
+  'Está tudo certo',
+  'Vou verificar',
+];
+
+/** Frases da tela de emergência (editáveis nos Ajustes). */
+export const FRASES_EMERGENCIA = [
+  'Preciso de ajuda.',
+  'Chame alguém, por favor.',
+  'Estou passando mal.',
+  'Não consigo falar, mas entendo tudo.',
+  'Preciso de um lugar calmo.',
+  'Ligue para o meu contato de confiança.',
+];
+
+/** Linha de apoio do modo "mostrar ao atendente" (editável nos Ajustes). */
+export const LINHA_APOIO_PADRAO = 'Pode falar normalmente, eu entendo. Eu respondo por esta tela.';
+
+/** Números de emergência do Brasil, para os atalhos de ligação. */
+export const NUMEROS_EMERGENCIA = [
+  { numero: '192', nome: 'SAMU' },
+  { numero: '193', nome: 'Bombeiros' },
+  { numero: '190', nome: 'Polícia' },
 ];

@@ -1,4 +1,11 @@
-// Tela de frases: perfil, apresentação ou abertura, contextos e a grade com hierarquia.
+// Tela de frases (início): o coração do app.
+//   - topo: pílula de perfil e botão Conversar
+//   - apresentação (nome, curso, texto) ou frase de abertura com saudação pelo horário
+//   - campo compacto de escrever (modo "os dois")
+//   - contextos em abas (Destaques + contextos) e botão Exibição (estilo e Organizar)
+//   - grade de frases com hierarquia: fixadas em destaque, longas na largura toda
+//   - modo Organizar: arrastar pela alça ou mover com setas (alternativa acessível)
+// Tocar fala (com eco); segurar ou "⋮" abre as ações da frase.
 
 import * as estado from '../estado.js';
 import { el, icone, ligarToqueLongo, abrirDialogo, fecharAoTocarFora } from '../interface.js';
@@ -172,16 +179,45 @@ function atualizarAbas() {
   vista.querySelector('#painel-frases')?.setAttribute('aria-labelledby', `aba-${categoriaAtual}`);
 }
 
-/* Texto com variáveis: preenchidas aparecem normais, vazias aparecem tracejadas com o rótulo */
+/*
+ * Texto do cartão: variáveis preenchidas sublinhadas, vazias tracejadas com o rótulo,
+ * e lacunas como um traço tracejado. O leitor de tela ouve "escolher Lugares" no lugar do traço.
+ */
 function textoComVariaveis(texto) {
-  return estado.partesDoTexto(texto).map((p) =>
-    p.tipo === 'texto' ? p.valor : el('span', { class: `var${p.vazia ? ' var--vazia' : ''}` }, p.valor),
-  );
+  const partes = estado.partesDoTexto(texto);
+  const saida = [];
+  partes.forEach((p, i) => {
+    if (p.tipo === 'texto') {
+      // A pontua\u00e7\u00e3o logo depois de uma lacuna j\u00e1 foi junto com ela (ver abaixo)
+      saida.push(partes[i - 1]?.tipo === 'lacuna' ? p.valor.replace(/^[?!.,;:]+/, '') : p.valor);
+      return;
+    }
+    if (p.tipo === 'lacuna') {
+      const pontuacao = partes[i + 1]?.tipo === 'texto' ? (partes[i + 1].valor.match(/^[?!.,;:]+/)?.[0] ?? '') : '';
+      // Tra\u00e7o e pontua\u00e7\u00e3o num bloco s\u00f3: o "?" nunca fica sozinho na linha de baixo
+      saida.push(
+        el(
+          'span',
+          { class: 'lacuna-bloco' },
+          el(
+            'span',
+            { class: 'lacuna' },
+            el('span', { 'aria-hidden': 'true' }, '\u2003\u2003'),
+            el('span', { class: 'visualmente-oculto' }, `(escolher ${p.rotulo})`),
+          ),
+          pontuacao,
+        ),
+      );
+      return;
+    }
+    saida.push(el('span', { class: `var${p.vazia ? ' var--vazia' : ''}` }, p.valor));
+  });
+  return saida;
 }
 
 function textoCurtoDe(frase) {
   if (frase.textoCurto) return frase.textoCurto;
-  const limpo = estado.preencherVariaveis(frase.texto, { omitirFaltantes: true });
+  const limpo = estado.textoVisivel(frase.texto);
   const palavras = limpo.split(/\s+/);
   return palavras.length <= 4 ? limpo : `${palavras.slice(0, 4).join(' ')}…`;
 }
@@ -192,7 +228,7 @@ function textoCurtoDe(frase) {
  */
 function cartaoFrase(frase, { destaque = false, larga = false, comIconeDoContexto = false, estilo = 'grade' } = {}) {
   const categoria = estado.categoriaPorId(frase.categoria);
-  const textoFalado = estado.preencherVariaveis(frase.texto, { omitirFaltantes: true });
+  const textoFalado = estado.textoVisivel(frase.texto);
   const nomeIcone = frase.icone ?? (comIconeDoContexto ? categoria?.icone : null);
   const comFoto = Boolean(frase.foto);
   const tom = frase.cor ? ` cartao--tom-${frase.cor}` : destaque ? ' cartao--destaque' : '';
@@ -266,7 +302,7 @@ function frasesParaOrganizar() {
 }
 
 function itemOrganizar(frase, posicao, total) {
-  const texto = estado.preencherVariaveis(frase.texto, { omitirFaltantes: true });
+  const texto = estado.textoVisivel(frase.texto);
   return el(
     'li',
     { class: 'item-organizar', dataset: { id: frase.id } },

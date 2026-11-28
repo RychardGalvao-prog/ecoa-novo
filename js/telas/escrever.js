@@ -145,7 +145,7 @@ export function renderizarSugestoes() {
           el(
             'button',
             { class: 'sugestao falavel afundavel', type: 'button', dataset: { sugestao: f.id } },
-            estado.preencherVariaveis(f.texto, { omitirFaltantes: true }),
+            estado.textoVisivel(f.texto),
           ),
         ),
       ),

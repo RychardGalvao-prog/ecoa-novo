@@ -1,11 +1,15 @@
-// Folhas inferiores: ações de uma frase, editor (texto, variáveis, cor, ícone, foto)
-// e o pedido de informação quando uma variável está vazia.
+// Folhas inferiores (dialog nativo, abrem de baixo):
+//   abrirAcoes        ações de uma frase: falar, Palco, mostrar ao atendente, fixar, editar, remover
+//   abrirEditor       criar/editar frase: texto com chips de variável e lacuna, contexto, cor, ícone, foto
+//   pedirVariaveis    pede o valor de uma variável vazia antes de falar
+//   escolherLacunas   escolha da lacuna em cartões grandes ("Onde fica ___?"), com "Digitar outra"
 
 import * as estado from '../estado.js';
 import { el, icone, avisar, abrirDialogo, fecharAoTocarFora, confirmar } from '../interface.js';
 import { ICONES_FRASE, TONS_CARTAO } from '../frases-padrao.js';
 import { redimensionar, salvarFoto, urlDaFoto } from '../fotos.js';
 import { textoInicial } from './frases.js';
+import { completar } from '../lacunas.js';
 
 const LIMITE = 200;
 let ganchos;
@@ -49,6 +53,7 @@ export function abrirAcoes(alvo) {
     botoes = [
       botaoAcao('Falar', 'speaker-high', () => ganchos.falar(inicial.texto, document.querySelector('[data-falar="inicial"]'))),
       botaoAcao('Mostrar no Palco', 'arrows-out', () => ganchos.mostrarNoPalco(inicial)),
+      botaoAcao('Mostrar ao atendente', 'swap', () => ganchos.mostrarAoAtendente(inicial.texto)),
       comApresentacao
         ? botaoAcao('Editar a apresentação', 'identification-badge', () => ganchos.irParaAjustes('#grupo-dados'))
         : null,
@@ -57,13 +62,14 @@ export function abrirAcoes(alvo) {
   } else {
     const frase = estado.frasePorId(alvo.id);
     if (!frase) return;
-    const texto = estado.preencherVariaveis(frase.texto, { omitirFaltantes: true });
+    const texto = estado.textoVisivel(frase.texto);
     const fixada = estado.estaFixada(frase.id);
     titulo = texto;
     const origem = () => document.querySelector(`[data-falar="${CSS.escape(frase.id)}"]`)?.closest('.falavel') ?? null;
     botoes = [
       botaoAcao('Falar', 'speaker-high', () => ganchos.falarFrase(frase.texto, origem(), { fraseId: frase.id })),
-      botaoAcao('Mostrar no Palco', 'arrows-out', () => ganchos.mostrarNoPalco(texto)),
+      botaoAcao('Mostrar no Palco', 'arrows-out', () => ganchos.mostrarFrase(frase.texto, 'palco')),
+      botaoAcao('Mostrar ao atendente', 'swap', () => ganchos.mostrarFrase(frase.texto, 'atendente')),
       botaoAcao(fixada ? 'Tirar dos destaques' : 'Fixar nos destaques', fixada ? 'push-pin-slash' : 'push-pin', () => {
         const agora = estado.alternarFixada(frase.id);
         avisar(agora ? 'Frase fixada nos destaques.' : 'Frase tirada dos destaques.', { duracao: 3000 });
@@ -150,6 +156,103 @@ export function pedirVariaveis(chaves, { aoFalar }) {
   campos[0].campo.focus();
 }
 
+/* Lacunas: escolha em cartões grandes, dois toques e a frase é falada */
+
+/**
+ * Pergunta cada lacuna da frase, uma por vez. aoCompleto recebe a frase completa
+ * dentro do toque da última escolha (a fala continua liberada no iPhone).
+ * @param {string} texto  frase com {?lista}
+ * @param {string[]} listas  ids das listas, na ordem das lacunas
+ * @param {(completo: string) => void} aoCompleto
+ */
+export function escolherLacunas(texto, listas, aoCompleto) {
+  const escolhas = [];
+
+  const desenhar = () => {
+    const i = escolhas.length;
+    const lista = estado.listaPorId(listas[i]);
+    // Título com as escolhas já feitas e traço nas que faltam
+    // completar() já põe traço nas lacunas que ainda faltam escolher
+    const parcial = estado.textoVisivel(completar(texto, escolhas));
+    const escolher = (valor) => {
+      escolhas.push(valor);
+      if (escolhas.length < listas.length) {
+        desenhar();
+        return;
+      }
+      dialogoExtra.close();
+      aoCompleto(completar(texto, escolhas));
+    };
+
+    const campoOutra = el('input', { class: 'campo', id: 'lacuna-outra', type: 'text', maxlength: '60', autocomplete: 'off', enterkeyhint: 'send' });
+    const guardar = el('input', { type: 'checkbox', id: 'lacuna-guardar', checked: true });
+    const usarOutra = () => {
+      const valor = campoOutra.value.trim();
+      if (!valor) {
+        campoOutra.focus();
+        return;
+      }
+      if (guardar.checked && lista) estado.adicionarOpcao(lista.id, valor);
+      escolher(valor);
+    };
+    campoOutra.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        usarOutra();
+      }
+    });
+    const blocoOutra = el(
+      'div',
+      { class: 'lacuna-outra', hidden: Boolean(lista) },
+      el('label', { class: 'rotulo', for: 'lacuna-outra' }, 'Escreva a opção'),
+      el(
+        'div',
+        { class: 'linha-variavel-campo' },
+        campoOutra,
+        el('button', { class: 'botao botao--principal', type: 'button', onclick: usarOutra }, icone('speaker-high'), 'Usar'),
+      ),
+      lista ? el('label', { class: 'interruptor' }, `Guardar em "${lista.nome}"`, guardar) : null,
+    );
+
+    const opcoes = (lista?.opcoes ?? []).map((o) =>
+      el('button', { class: 'lacuna-opcao falavel afundavel', type: 'button', onclick: () => escolher(o.texto) }, o.texto),
+    );
+    dialogoExtra.replaceChildren(
+      ...[
+        el('h2', { class: 'folha-titulo', id: 'lacuna-titulo' }, parcial),
+        listas.length > 1 ? el('p', { class: 'dica', style: 'margin-bottom: var(--e3)' }, `Escolha ${i + 1} de ${listas.length}`) : null,
+        lista ? null : el('p', { class: 'dica' }, 'A lista desta lacuna foi apagada. Digite a opção.'),
+        el(
+          'div',
+          { class: 'grade-lacuna', role: 'group', 'aria-label': lista ? `Opções de ${lista.nome}` : 'Opções' },
+          opcoes,
+          el(
+            'button',
+            {
+              class: 'lacuna-opcao lacuna-opcao--outra',
+              type: 'button',
+              onclick: () => {
+                blocoOutra.hidden = false;
+                campoOutra.focus();
+              },
+            },
+            icone('keyboard'),
+            'Digitar outra',
+          ),
+        ),
+        blocoOutra,
+        el('form', { method: 'dialog', class: 'folha-rodape' }, el('button', { class: 'botao botao--secundario', value: 'cancelar' }, 'Cancelar')),
+      ].filter(Boolean),
+    );
+    dialogoExtra.setAttribute('aria-labelledby', 'lacuna-titulo');
+  };
+
+  desenhar();
+  abrirDialogo(dialogoExtra);
+  // Foco na primeira opção: com teclado, Enter já escolhe
+  (dialogoExtra.querySelector('.lacuna-opcao') ?? dialogoExtra.querySelector('#lacuna-outra'))?.focus();
+}
+
 /* Editor */
 
 const NOMES_ICONES = {
@@ -179,6 +282,8 @@ function nomeDoIcone(nome) {
 function chipsDeVariaveis(campo, aoMudar) {
   const caixa = el('div', { class: 'chips-variaveis' });
   const formularioNova = el('div', { class: 'nova-variavel', hidden: true });
+  // Escolha da lista de uma lacuna nova (abre ao tocar no chip "Lacuna")
+  const escolhaLista = el('div', { class: 'nova-variavel escolha-lista', hidden: true });
 
   const inserir = (chave) => {
     const inicio = campo.selectionStart ?? campo.value.length;
@@ -203,6 +308,21 @@ function chipsDeVariaveis(campo, aoMudar) {
       el(
         'button',
         {
+          class: 'chip chip--lacuna',
+          type: 'button',
+          'aria-expanded': 'false',
+          onclick: (e) => {
+            escolhaLista.hidden = !escolhaLista.hidden;
+            e.currentTarget.setAttribute('aria-expanded', String(!escolhaLista.hidden));
+            if (!escolhaLista.hidden) escolhaLista.querySelector('button')?.focus();
+          },
+        },
+        icone('list'),
+        'Lacuna',
+      ),
+      el(
+        'button',
+        {
           class: 'chip chip--acao',
           type: 'button',
           onclick: () => {
@@ -212,6 +332,28 @@ function chipsDeVariaveis(campo, aoMudar) {
         },
         icone('textbox'),
         'Nova informação',
+      ),
+    );
+    escolhaLista.replaceChildren(
+      el('p', { class: 'dica' }, 'A lacuna é escolhida na hora de falar. De qual lista vêm as opções?'),
+      el(
+        'div',
+        { class: 'chips-variaveis', style: 'margin-top: var(--e2)' },
+        estado.obter().listas.map((l) =>
+          el(
+            'button',
+            {
+              class: 'chip',
+              type: 'button',
+              onclick: () => {
+                escolhaLista.hidden = true;
+                inserir(`?${l.id}`);
+              },
+            },
+            icone(l.icone),
+            `${l.nome} (${l.opcoes.length})`,
+          ),
+        ),
       ),
     );
   };
@@ -251,7 +393,7 @@ function chipsDeVariaveis(campo, aoMudar) {
     ),
   );
   desenhar();
-  return { chips: caixa, formularioNova };
+  return { chips: caixa, formularioNova, escolhaLista };
 }
 
 /**
@@ -289,20 +431,28 @@ export function abrirEditor({ id, texto = '', categoria = 'social', fixar = fals
     const restam = LIMITE - campo.value.length;
     contador.textContent = restam <= 40 ? `Restam ${restam} caracteres` : '';
     const valor = campo.value.trim();
-    if (!/\{\w+\}/.test(valor)) {
+    if (!/\{\??[\w-]+\}/.test(valor)) {
       previa.replaceChildren();
       return;
     }
     const faltam = estado.variaveisFaltando(valor).map((c) => estado.obter().variaveis.find((v) => v.chave === c)?.rotulo ?? c);
     previa.replaceChildren(
       ...[
-        el('p', {}, el('strong', {}, 'O Ecoa vai falar: '), estado.preencherVariaveis(valor, { omitirFaltantes: true }) || '…'),
+        el(
+          'p',
+          {},
+          el('strong', {}, 'O Ecoa vai falar: '),
+          // Lacuna aparece como [Lugares]: o nome da lista de onde a opção vai sair
+          estado
+            .preencherVariaveis(valor, { omitirFaltantes: true })
+            .replace(/\{\?([\w-]+)\}/g, (_, id) => `[${estado.listaPorId(id)?.nome ?? id}]`) || '…',
+        ),
         faltam.length ? el('p', { class: 'dica' }, `${faltam.join(', ')} ainda sem valor. Na hora de falar, o Ecoa pergunta.`) : null,
       ].filter(Boolean),
     );
   };
   campo.addEventListener('input', atualizar);
-  const { chips, formularioNova } = chipsDeVariaveis(campo, atualizar);
+  const { chips, formularioNova, escolhaLista } = chipsDeVariaveis(campo, atualizar);
   atualizar();
 
   const opcoesContexto = categorias.map((c) =>
@@ -387,6 +537,7 @@ export function abrirEditor({ id, texto = '', categoria = 'social', fixar = fals
       erro,
       el('p', { class: 'dica', style: 'margin: var(--e2) 0' }, 'Toque para inserir uma informação sua na frase:'),
       chips,
+      escolhaLista,
       formularioNova,
       previa,
     ),

@@ -15,6 +15,14 @@ let ganchos;
 export function iniciarAjustes(g) {
   ganchos = g;
   vista = document.querySelector('#vista-ajustes');
+  // Enter num campo de "nova opção" ou "nova lista" equivale a tocar no botão ao lado
+  vista.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    const campo = e.target.closest('[id^="nova-opcao-"], #nova-lista');
+    if (!campo) return;
+    e.preventDefault();
+    campo.parentElement.querySelector('button')?.click();
+  });
   vista.addEventListener('change', aoMudar);
   vista.addEventListener('input', aoDigitar);
   vista.addEventListener('click', aoClicar);
@@ -272,6 +280,95 @@ function blocoAbertura(abertura) {
   );
 }
 
+/* Listas de opções das lacunas ("Onde fica ___?") */
+
+// Quais listas estão abertas, para continuarem abertas depois de redesenhar
+const listasAbertas = new Set();
+
+function blocoListas() {
+  const { listas } = estado.obter();
+  const itemLista = (l) => {
+    const usos = estado.frasesComLista(l.id).length;
+    const detalhes = el(
+      'details',
+      { class: 'lista-opcoes', open: listasAbertas.has(l.id), dataset: { lista: l.id } },
+      el(
+        'summary',
+        {},
+        icone(l.icone),
+        el('span', {}, l.nome),
+        el('span', { class: 'dica' }, `${l.opcoes.length} ${l.opcoes.length === 1 ? 'opção' : 'opções'}`),
+      ),
+      el(
+        'div',
+        { class: 'lista-opcoes-corpo' },
+        el('label', { class: 'rotulo', for: `lista-nome-${l.id}` }, 'Nome da lista'),
+        el('input', { class: 'campo', id: `lista-nome-${l.id}`, type: 'text', maxlength: '30', value: l.nome, dataset: { renomearLista: l.id } }),
+        el('p', { class: 'rotulo', style: 'margin: var(--e2) 0 0' }, 'Opções'),
+        ...l.opcoes.map((o) =>
+          el(
+            'div',
+            { class: 'linha-variavel-campo' },
+            el('input', {
+              class: 'campo',
+              type: 'text',
+              maxlength: '60',
+              value: o.texto,
+              'aria-label': `Opção: ${o.texto}`,
+              dataset: { editarOpcao: o.id, lista: l.id },
+            }),
+            el(
+              'button',
+              { class: 'botao-icone', type: 'button', 'aria-label': `Tirar a opção ${o.texto}`, dataset: { removerOpcao: o.id, lista: l.id } },
+              icone('trash'),
+            ),
+          ),
+        ),
+        el(
+          'div',
+          { class: 'linha-variavel-campo' },
+          el('input', { class: 'campo', type: 'text', maxlength: '60', placeholder: 'Nova opção', 'aria-label': `Nova opção em ${l.nome}`, id: `nova-opcao-${l.id}` }),
+          el('button', { class: 'botao botao--secundario', type: 'button', dataset: { adicionarOpcao: l.id } }, icone('plus'), 'Pôr'),
+        ),
+        el(
+          'button',
+          { class: 'botao botao--perigo botao--largo', type: 'button', dataset: { apagarLista: l.id, usos: String(usos) } },
+          icone('trash'),
+          'Apagar lista',
+        ),
+      ),
+    );
+    detalhes.addEventListener('toggle', () => (detalhes.open ? listasAbertas.add(l.id) : listasAbertas.delete(l.id)));
+    return detalhes;
+  };
+  return grupo(
+    'listas',
+    'Listas de opções',
+    el('p', { class: 'dica' }, 'São as escolhas das frases com lacuna, como "Onde fica ___?". Para usar uma lista, toque em Lacuna ao editar uma frase.'),
+    ...listas.map(itemLista),
+    el(
+      'div',
+      {},
+      el('label', { class: 'rotulo', for: 'nova-lista' }, 'Nova lista'),
+      el(
+        'div',
+        { class: 'linha-variavel-campo' },
+        el('input', { class: 'campo', id: 'nova-lista', type: 'text', maxlength: '30', placeholder: 'Ex.: Salas do bloco' }),
+        el('button', { class: 'botao botao--secundario', type: 'button', dataset: { criarLista: '1' } }, icone('plus'), 'Criar'),
+      ),
+    ),
+  );
+}
+
+/** Redesenha os Ajustes mantendo a rolagem (as listas mudam de altura ao editar). */
+function redesenharMantendoPosicao(focoSeletor) {
+  const conteudo = document.querySelector('#conteudo');
+  const rolagem = conteudo.scrollTop;
+  renderizarAjustes();
+  conteudo.scrollTop = rolagem;
+  if (focoSeletor) vista.querySelector(focoSeletor)?.focus({ preventScroll: true });
+}
+
 function blocoPerfis() {
   const { perfis } = estado.obter();
   return grupo(
@@ -321,6 +418,7 @@ export function renderizarAjustes() {
     blocoVoz(dados.ajustes),
     blocoToqueESom(dados.ajustes),
     blocoAbertura(dados.abertura),
+    blocoListas(),
     blocoPerfis(),
     blocoFrases(),
     blocoSobre(),
@@ -351,6 +449,50 @@ async function aoClicar(e) {
     case 'refazer-onboarding':
       ganchos.refazerOnboarding();
       return;
+  }
+  if (alvo.dataset.adicionarOpcao) {
+    const id = alvo.dataset.adicionarOpcao;
+    const campo = vista.querySelector(`#nova-opcao-${CSS.escape(id)}`);
+    if (!campo.value.trim()) {
+      campo.focus();
+      return;
+    }
+    estado.adicionarOpcao(id, campo.value);
+    redesenharMantendoPosicao(`#nova-opcao-${CSS.escape(id)}`);
+    return;
+  }
+  if (alvo.dataset.removerOpcao) {
+    estado.removerOpcao(alvo.dataset.lista, alvo.dataset.removerOpcao);
+    redesenharMantendoPosicao(`#nova-opcao-${CSS.escape(alvo.dataset.lista)}`);
+    return;
+  }
+  if (alvo.dataset.criarLista) {
+    const campo = vista.querySelector('#nova-lista');
+    if (!campo.value.trim()) {
+      campo.focus();
+      return;
+    }
+    const id = estado.criarLista(campo.value);
+    listasAbertas.add(id);
+    redesenharMantendoPosicao(`#nova-opcao-${CSS.escape(id)}`);
+    return;
+  }
+  if (alvo.dataset.apagarLista) {
+    const id = alvo.dataset.apagarLista;
+    const usos = Number(alvo.dataset.usos);
+    const sim = await confirmar({
+      titulo: `Apagar a lista "${estado.listaPorId(id)?.nome}"?`,
+      texto: usos
+        ? `${usos} ${usos === 1 ? 'frase usa' : 'frases usam'} esta lista. Nelas, a lacuna passa a pedir que você digite a opção.`
+        : 'Nenhuma frase usa esta lista.',
+      confirmar: 'Apagar',
+      perigo: true,
+    });
+    if (sim) {
+      estado.apagarLista(id);
+      redesenharMantendoPosicao();
+    }
+    return;
   }
   if (alvo.dataset.apagarVariavel) {
     const chave = alvo.dataset.apagarVariavel;
@@ -456,6 +598,14 @@ function aoMudar(e) {
     case 'apresentacao-curso':
       estado.atualizar((d) => (d.apresentacao.mostrarCurso = checked), 'abertura');
       return;
+  }
+  if (e.target.dataset.renomearLista) {
+    estado.renomearLista(e.target.dataset.renomearLista, value);
+    return;
+  }
+  if (e.target.dataset.editarOpcao) {
+    if (value.trim()) estado.editarOpcao(e.target.dataset.lista, e.target.dataset.editarOpcao, value);
+    return;
   }
   if (e.target.id === 'cor-livre' && corValida(value)) {
     vista.querySelector('input[name="corDestaque"][value="livre"]').checked = true;

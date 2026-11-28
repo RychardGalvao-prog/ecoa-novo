@@ -1,9 +1,13 @@
 // Estado central do app. Toda mudança passa por atualizar(), que salva e avisa as telas.
+// As telas escutam aoMudar() e redesenham conforme o "motivo" da mudança (ver app.js).
+// Este módulo concentra as regras de negócio: frases, fixadas, contextos, variáveis,
+// listas de lacuna, perfis, respostas e ajustes. As telas nunca alteram dados direto.
 
 import { carregar, salvar } from './armazenamento.js';
 import { dadosIniciais, perfilNovo } from './migracoes.js';
 import { FRASES_PADRAO, AGRADECIMENTOS } from './frases-padrao.js';
 import * as variaveis from './variaveis.js';
+import * as lacunas from './lacunas.js';
 
 const eventos = new EventTarget();
 let dados = carregar();
@@ -73,8 +77,20 @@ export function variaveisFaltando(texto) {
   return variaveis.faltando(texto, dados.variaveis);
 }
 
+/** Partes para desenhar: texto, variáveis (preenchidas ou vazias) e lacunas. */
 export function partesDoTexto(texto) {
-  return variaveis.partes(texto, dados.variaveis);
+  return lacunas
+    .partesComLacuna(texto, dados.listas)
+    .flatMap((p) => (p.tipo === 'texto' ? variaveis.partes(p.valor, dados.variaveis) : [p]));
+}
+
+/** Texto para mostrar (títulos, Palco, rótulos): variáveis vazias saem e lacunas viram traço. */
+export function textoVisivel(texto) {
+  return lacunas.comTraco(variaveis.preencher(texto, dados.variaveis, { omitirFaltantes: true }));
+}
+
+export function listaPorId(id) {
+  return dados.listas.find((l) => l.id === id);
 }
 
 /** Resposta do banco com o agradecimento na forma escolhida. */
@@ -299,6 +315,67 @@ export function renomearVariavel(chave, rotulo) {
 export function apagarVariavel(chave) {
   if (chave === 'nome' || chave === 'curso') return;
   atualizar((d) => (d.variaveis = d.variaveis.filter((v) => v.chave !== chave)), 'variaveis');
+}
+
+/* Listas de lacuna */
+
+export function criarLista(nome) {
+  const id = variaveis.chaveDoRotulo(nome, dados.listas.map((l) => l.id));
+  atualizar((d) => d.listas.push({ id, nome: nome.trim(), icone: 'list', opcoes: [] }), 'listas');
+  return id;
+}
+
+export function renomearLista(id, nome) {
+  atualizar((d) => {
+    const l = d.listas.find((x) => x.id === id);
+    if (l && nome.trim()) l.nome = nome.trim();
+  }, 'listas');
+}
+
+/** Quantas frases usam a lista (para avisar antes de apagar). */
+export function frasesComLista(id) {
+  return dados.frases.filter((f) => lacunas.lacunasDoTexto(f.texto).includes(id));
+}
+
+export function apagarLista(id) {
+  atualizar((d) => (d.listas = d.listas.filter((l) => l.id !== id)), 'listas');
+}
+
+export function adicionarOpcao(listaId, texto) {
+  const limpo = texto.trim();
+  if (!limpo) return;
+  atualizar((d) => {
+    const l = d.listas.find((x) => x.id === listaId);
+    if (l && !l.opcoes.some((o) => o.texto.toLowerCase() === limpo.toLowerCase())) {
+      l.opcoes.push({ id: novoId('o'), texto: limpo });
+    }
+  }, 'listas');
+}
+
+export function editarOpcao(listaId, opcaoId, texto) {
+  atualizar((d) => {
+    const o = d.listas.find((x) => x.id === listaId)?.opcoes.find((x) => x.id === opcaoId);
+    if (o && texto.trim()) o.texto = texto.trim();
+  }, 'listas');
+}
+
+export function removerOpcao(listaId, opcaoId) {
+  atualizar((d) => {
+    const l = d.listas.find((x) => x.id === listaId);
+    if (l) l.opcoes = l.opcoes.filter((o) => o.id !== opcaoId);
+  }, 'listas');
+}
+
+/* Textos editáveis da Fase 3: respostas do atendente e frases de emergência */
+
+/** campo: 'respostasAtendente' | 'frasesEmergencia'. textos: lista final, na ordem. */
+export function definirTextos(campo, textos) {
+  atualizar((d) => {
+    d[campo] = textos
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((texto, i) => ({ id: `${campo === 'frasesEmergencia' ? 'fe' : 'ra'}-${Date.now().toString(36)}-${i}`, texto }));
+  }, 'textos');
 }
 
 /* Perfis */

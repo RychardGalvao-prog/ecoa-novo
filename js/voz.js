@@ -120,7 +120,18 @@ export function parar() {
  * aoTerminar é chamada uma única vez: no fim, no erro, ao ser interrompida ou pelo tempo limite.
  * Sem voz disponível, chama aoTerminar logo e devolve false.
  */
-export function falar(texto, { aoIniciar, aoTerminar } = {}) {
+/** voiceURI da voz que será usada agora (ou null para a voz padrão do sistema). */
+export function vozEmUso() {
+  return escolherVoz()?.voiceURI ?? null;
+}
+
+/**
+ * Opções além de aoIniciar e aoTerminar:
+ *   velocidade, volume  sobrepõem a preferência (a emergência fala mais devagar e no volume máximo)
+ *   aoPalavra(i)        evento boundary de palavra, com a posição no texto (destaque da palavra)
+ *   aoFim(info)         { comecou, recebeuPalavra, natural }: para o destaque aprender se a voz manda boundary
+ */
+export function falar(texto, { aoIniciar, aoTerminar, velocidade, volume, aoPalavra, aoFim } = {}) {
   const limpo = texto.trim();
   if (!sintese || !limpo) {
     aoTerminar?.();
@@ -138,30 +149,45 @@ export function falar(texto, { aoIniciar, aoTerminar } = {}) {
   const voz = escolherVoz();
   if (voz) fala.voice = voz;
   fala.lang = voz?.lang || 'pt-BR';
-  fala.rate = preferencias.velocidade;
+  const ritmo = velocidade ?? preferencias.velocidade;
+  fala.rate = ritmo;
   fala.pitch = preferencias.tom;
+  fala.volume = volume ?? 1;
 
   let acabou = false;
   let manterViva = 0;
   let limite = 0;
+  let comecou = false;
+  let recebeuPalavra = false;
   const controle = {
-    terminar() {
+    /** natural: a fala chegou ao fim sozinha (onend), sem ser interrompida nem dar erro */
+    terminar(natural = false) {
       if (acabou) return;
       acabou = true;
       clearInterval(manterViva);
       clearTimeout(limite);
       if (falaAtual === controle) falaAtual = null;
+      aoFim?.({ comecou, recebeuPalavra, natural });
       aoTerminar?.();
     },
   };
   falaAtual = controle;
 
-  fala.onstart = () => aoIniciar?.();
-  fala.onend = () => controle.terminar();
+  fala.onstart = () => {
+    comecou = true;
+    aoIniciar?.();
+  };
+  fala.onend = () => controle.terminar(true);
   fala.onerror = () => controle.terminar();
+  fala.onboundary = (e) => {
+    // Alguns navegadores mandam também "sentence"; só palavra interessa
+    if (e.name && e.name !== 'word') return;
+    recebeuPalavra = true;
+    aoPalavra?.(e.charIndex);
+  };
 
   // Tempo limite: estimativa generosa da duração, para o estado nunca ficar preso
-  const estimativa = (limpo.length * 95) / preferencias.velocidade + 4000;
+  const estimativa = (limpo.length * 95) / ritmo + 4000;
   limite = setTimeout(() => controle.terminar(), estimativa);
 
   // Chrome corta falas com vozes remotas depois de uns 15 segundos; pausar e retomar evita
