@@ -96,6 +96,12 @@
   --cor-quadro-3: #86a28a;
   --cor-sobre-quadro-3: #0f2a1c;
 
+  /* Tons de cartão de frase: texto sempre AAA (7:1) */
+  --cor-tom-medio: #365740;
+  --cor-sobre-tom-medio: #f6f2e9;
+  --cor-tom-claro: #99b19d;
+  --cor-sobre-tom-claro: #0b2015;
+
   --cor-voz: #d4f25a;
   --cor-sobre-voz: #15402a;
   --cor-foco: #d4f25a;
@@ -128,6 +134,11 @@
   --cor-sobre-quadro-2: #0f2a1c;
   --cor-quadro-3: #5c8c6b;
   --cor-sobre-quadro-3: #04110a;
+
+  --cor-tom-medio: #8dbf9b;
+  --cor-sobre-tom-medio: #0f2a1c;
+  --cor-tom-claro: #83a88f;
+  --cor-sobre-tom-claro: #04110a;
 
   --cor-voz: #d4f25a;
   --cor-sobre-voz: #15402a;
@@ -162,6 +173,11 @@
   --cor-sobre-quadro-2: #000;
   --cor-quadro-3: #fff;
   --cor-sobre-quadro-3: #000;
+
+  --cor-tom-medio: #fff;
+  --cor-sobre-tom-medio: #000;
+  --cor-tom-claro: #000;
+  --cor-sobre-tom-claro: #fff;
 
   --cor-voz: #d4f25a;
   --cor-sobre-voz: #000;

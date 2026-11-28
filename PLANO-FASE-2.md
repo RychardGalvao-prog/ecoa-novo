@@ -1,4 +1,4 @@
-# Ecoa: plano da Fase 2 (aguardando aprovação)
+# Ecoa: plano da Fase 2 (aprovado com todas as recomendações e implementado; ver README)
 
 Objetivo: cada pessoa sente que o Ecoa é dela, sem perder a simplicidade do dia a dia.
 As decisões que são suas estão marcadas como **D1, D2...** e reunidas no fim, com opções e recomendação.

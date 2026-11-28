@@ -529,13 +529,17 @@ select.campo {
 }
 
 .cartao--tom-medio {
-  background: var(--cor-quadro-2);
-  color: var(--cor-sobre-quadro-2);
+  background: var(--cor-tom-medio);
+  color: var(--cor-sobre-tom-medio);
 }
 
 .cartao--tom-claro {
-  background: var(--cor-quadro-3);
-  color: var(--cor-sobre-quadro-3);
+  background: var(--cor-tom-claro);
+  color: var(--cor-sobre-tom-claro);
+}
+
+[data-tema='contraste'] .cartao--tom-claro {
+  border: var(--linha-forte) dashed #fff;
 }
 
 .cartao--tom-contorno {
@@ -551,14 +555,14 @@ select.campo {
 
 .cartao--tom-medio .icone,
 .cartao--tom-medio .cartao-mais {
-  fill: var(--cor-sobre-quadro-2);
-  color: var(--cor-sobre-quadro-2);
+  fill: var(--cor-sobre-tom-medio);
+  color: var(--cor-sobre-tom-medio);
 }
 
 .cartao--tom-claro .icone,
 .cartao--tom-claro .cartao-mais {
-  fill: var(--cor-sobre-quadro-3);
-  color: var(--cor-sobre-quadro-3);
+  fill: var(--cor-sobre-tom-claro);
+  color: var(--cor-sobre-tom-claro);
 }
 
 /* Foto: ocupa o topo do cartão, sem distorcer */
@@ -599,7 +603,6 @@ select.campo {
 
 .var--vazia {
   text-decoration-style: dashed;
-  opacity: 0.85;
 }
 
 .var--vazia::before {
@@ -685,7 +688,13 @@ select.campo {
 }
 
 .grade-frases[data-estilo='icones'] .cartao-texto {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+/* Sem ícone nem foto, o texto desce para não ficar sob o botão de opções */
+.grade-frases[data-estilo='icones'] .cartao .cartao-falar.cartao-falar--sem-icone {
+  justify-content: center;
+  padding: calc(var(--toque) - var(--e2)) var(--e2) var(--e3);
 }
 
 /* Texto grande: uma coluna, letra do destaque */

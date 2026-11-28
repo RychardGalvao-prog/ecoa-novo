@@ -83,6 +83,11 @@ export function gerarPaleta(destaque, tema) {
       '--cor-foco-anel': fundo,
       '--cor-eco-1': quadro2,
       '--cor-eco-2': quadro3,
+      // Tons de cartão de frase: texto AAA
+      '--cor-tom-medio': garantirContraste(quadro2, fundo, 7),
+      '--cor-sobre-tom-medio': fundo,
+      '--cor-tom-claro': garantirContraste(misturar(quadro1, fundo, 0.45), '#04110a', 7.2),
+      '--cor-sobre-tom-claro': '#04110a',
     };
   }
 
@@ -110,6 +115,11 @@ export function gerarPaleta(destaque, tema) {
     '--cor-foco-anel': tinta,
     '--cor-eco-1': quadro2,
     '--cor-eco-2': quadro3,
+    // Tons de cartão de frase: texto AAA
+    '--cor-tom-medio': garantirContraste(quadro2, papel, 7.2),
+    '--cor-sobre-tom-medio': papel,
+    '--cor-tom-claro': garantirContraste(quadro3, '#08130d', 7.2),
+    '--cor-sobre-tom-claro': '#08130d',
   };
 }
 

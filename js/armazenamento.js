@@ -1,6 +1,6 @@
 // Persistência no localStorage, exportação e importação de backup em JSON.
 
-import { dadosIniciais, migrar, ErroDeDados } from './migracoes.js';
+import { dadosIniciais, migrar, ErroDeDados, VERSAO_ESQUEMA } from './migracoes.js';
 import { exportarFotos, importarFotos } from './fotos.js';
 
 const CHAVE = 'ecoa:dados';
@@ -9,7 +9,17 @@ export function carregar() {
   try {
     const bruto = localStorage.getItem(CHAVE);
     if (!bruto) return dadosIniciais();
-    return migrar(JSON.parse(bruto));
+    const original = JSON.parse(bruto);
+    const dados = migrar(original);
+    const versaoAntiga = Number(original.versaoEsquema) || 1;
+    if (versaoAntiga !== VERSAO_ESQUEMA) {
+      // Guarda a versão anterior intacta antes de gravar a migrada, por segurança
+      try {
+        localStorage.setItem(`${CHAVE}:v${versaoAntiga}`, bruto);
+      } catch {}
+      salvar(dados);
+    }
+    return dados;
   } catch (erro) {
     console.warn('Dados do Ecoa ilegíveis, recomeçando do padrão.', erro);
     // Guarda a cópia ruim para não perder nada de vez

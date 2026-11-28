@@ -776,9 +776,23 @@
   margin-bottom: 0;
 }
 
+/* Rótulo quebra entre palavras; no meio, só se uma palavra sozinha não couber */
 .resposta-rotulo {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+/* Com a coluna de ações, a doca estreita: o ícone sai para o texto caber inteiro */
+@media (max-width: 26rem) {
+  [data-mao='destro'] .resposta .icone,
+  [data-mao='canhoto'] .resposta .icone {
+    display: none;
+  }
+
+  [data-mao='destro'] .resposta,
+  [data-mao='canhoto'] .resposta {
+    padding-inline: var(--e2);
+  }
 }
 
 /* Coluna de ações do lado do polegar */
@@ -1400,6 +1414,11 @@ p.alerta {
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
+  .doca-corpo,
+  .doca-faixa {
+    width: min(100%, 60rem);
+  }
+
   .doca-acoes {
     grid-auto-flow: column;
     grid-auto-rows: auto;
