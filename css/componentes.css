@@ -41,6 +41,10 @@
   border-color: currentColor;
 }
 
+.botao--perigo-texto {
+  color: var(--cor-perigo);
+}
+
 .botao--largo {
   width: 100%;
 }
@@ -67,7 +71,12 @@
 .grade-frases {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
   gap: var(--e2);
+}
+
+.grade-frases + .grade-frases {
+  margin-top: var(--e2);
 }
 
 .item-frase {
@@ -98,13 +107,14 @@
   gap: var(--e3);
   min-width: 0;
   min-height: calc(5.75rem * var(--escala-toque));
-  padding: var(--e3) var(--e2) var(--e4) var(--e4);
+  padding: var(--e4) var(--e4) var(--e4) var(--e4);
   border-radius: inherit;
   font-size: var(--t-frase);
   font-weight: 600;
   line-height: 1.22;
+  /* Quebra no meio da palavra só se a palavra sozinha não couber na linha */
   overflow-wrap: break-word;
-  hyphens: none;
+  hyphens: manual;
 }
 
 .cartao-falar .icone {
@@ -115,12 +125,13 @@
 
 .cartao-texto {
   display: block;
-  padding-right: var(--e1);
 }
 
+/* Opções flutuam no canto, na altura do ícone: o texto usa a largura toda */
 .cartao-mais {
-  align-self: flex-start;
-  margin: var(--e1) var(--e1) 0 0;
+  position: absolute;
+  top: var(--e1);
+  right: var(--e1);
   color: var(--cor-tinta-suave);
 }
 
@@ -138,10 +149,15 @@
 
 .cartao--destaque .cartao-falar {
   min-height: calc(6.5rem * var(--escala-toque));
-  font-size: var(--t-destaque);
   font-weight: 700;
-  line-height: 1.16;
-  padding: var(--e4) var(--e2) var(--e4) var(--e5);
+  line-height: 1.18;
+  padding: var(--e4) var(--e4) var(--e4) var(--e5);
+}
+
+/* Só o destaque de largura total ganha a fonte maior */
+.item--larga .cartao--destaque .cartao-falar {
+  font-size: var(--t-destaque);
+  line-height: 1.14;
 }
 
 .cartao--destaque .cartao-falar .icone,

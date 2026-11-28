@@ -1,0 +1,207 @@
+// Voz pela Web Speech API.
+// Cuida de: vozes que chegam depois (voiceschanged), navegadores sem nenhuma voz
+// (alguns iOS, Brave com proteção contra rastreamento), fala só depois de um toque,
+// o corte de falas longas no Chrome e onend que nunca dispara.
+
+const sintese = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window ? window.speechSynthesis : null;
+const eventos = new EventTarget();
+
+let vozes = [];
+let carregou = false;
+let preferencias = { vozURI: null, velocidade: 1, tom: 1 };
+let falaAtual = null;
+
+function ehPortugues(voz) {
+  return voz.lang?.toLowerCase().replace('_', '-').startsWith('pt');
+}
+
+function ehPortuguesBrasil(voz) {
+  return voz.lang?.toLowerCase().replace('_', '-') === 'pt-br';
+}
+
+function lerVozes() {
+  if (!sintese) return;
+  const lista = sintese.getVoices();
+  if (lista.length) {
+    vozes = lista;
+    carregou = true;
+    eventos.dispatchEvent(new Event('vozes'));
+  }
+}
+
+/** Carrega as vozes. Resolve mesmo se o navegador nunca entregar nenhuma. */
+export function carregarVozes() {
+  if (!sintese) {
+    carregou = true;
+    return Promise.resolve([]);
+  }
+  lerVozes();
+  if (vozes.length) return Promise.resolve(vozes);
+  return new Promise((resolver) => {
+    let tentativas = 0;
+    const terminar = () => {
+      clearInterval(sondagem);
+      sintese.removeEventListener?.('voiceschanged', aoMudar);
+      carregou = true;
+      eventos.dispatchEvent(new Event('vozes'));
+      resolver(vozes);
+    };
+    const aoMudar = () => {
+      lerVozes();
+      if (vozes.length) terminar();
+    };
+    sintese.addEventListener?.('voiceschanged', aoMudar);
+    // Safari às vezes não dispara voiceschanged: sonda por até 3 segundos
+    const sondagem = setInterval(() => {
+      lerVozes();
+      if (vozes.length || ++tentativas > 12) terminar();
+    }, 250);
+  });
+}
+
+if (sintese) {
+  // Vozes podem mudar depois (instalação de voz no Android, por exemplo)
+  sintese.addEventListener?.('voiceschanged', lerVozes);
+}
+
+export function aoMudarVozes(funcao) {
+  eventos.addEventListener('vozes', funcao);
+}
+
+export function estadoVoz() {
+  return {
+    suportada: Boolean(sintese),
+    carregou,
+    total: vozes.length,
+    temPortugues: vozes.some(ehPortugues),
+    temPortuguesBrasil: vozes.some(ehPortuguesBrasil),
+  };
+}
+
+/** Vozes em português primeiro (pt-BR antes de pt-PT), depois as demais. */
+export function listarVozes() {
+  const pontuar = (v) => (ehPortuguesBrasil(v) ? 0 : ehPortugues(v) ? 1 : 2);
+  return [...vozes].sort((a, b) => pontuar(a) - pontuar(b) || a.name.localeCompare(b.name));
+}
+
+export function definirPreferencias({ vozURI, velocidade, tom }) {
+  preferencias = { vozURI, velocidade: Number(velocidade) || 1, tom: Number(tom) || 1 };
+}
+
+function escolherVoz() {
+  if (preferencias.vozURI) {
+    const escolhida = vozes.find((v) => v.voiceURI === preferencias.vozURI);
+    if (escolhida) return escolhida;
+  }
+  const brasil = vozes.filter(ehPortuguesBrasil);
+  return (
+    brasil.find((v) => v.default) ||
+    brasil.find((v) => v.localService) ||
+    brasil[0] ||
+    vozes.find(ehPortugues) ||
+    null
+  );
+}
+
+export function falando() {
+  return Boolean(falaAtual);
+}
+
+export function parar() {
+  if (!sintese) return;
+  const atual = falaAtual;
+  falaAtual = null;
+  sintese.cancel();
+  atual?.terminar();
+}
+
+/**
+ * Fala o texto. Deve ser chamada direto do evento de toque (exigência do iOS).
+ * aoTerminar é chamada uma única vez: no fim, no erro, ao ser interrompida ou pelo tempo limite.
+ * Sem voz disponível, chama aoTerminar logo e devolve false.
+ */
+export function falar(texto, { aoIniciar, aoTerminar } = {}) {
+  const limpo = texto.trim();
+  if (!sintese || !limpo) {
+    aoTerminar?.();
+    return false;
+  }
+
+  // Interrompe a fala anterior e avisa quem estava esperando por ela
+  if (falaAtual) {
+    const anterior = falaAtual;
+    falaAtual = null;
+    anterior.terminar();
+  }
+
+  const fala = new SpeechSynthesisUtterance(limpo);
+  const voz = escolherVoz();
+  if (voz) fala.voice = voz;
+  fala.lang = voz?.lang || 'pt-BR';
+  fala.rate = preferencias.velocidade;
+  fala.pitch = preferencias.tom;
+
+  let acabou = false;
+  let manterViva = 0;
+  let limite = 0;
+  const controle = {
+    terminar() {
+      if (acabou) return;
+      acabou = true;
+      clearInterval(manterViva);
+      clearTimeout(limite);
+      if (falaAtual === controle) falaAtual = null;
+      aoTerminar?.();
+    },
+  };
+  falaAtual = controle;
+
+  fala.onstart = () => aoIniciar?.();
+  fala.onend = () => controle.terminar();
+  fala.onerror = () => controle.terminar();
+
+  // Tempo limite: estimativa generosa da duração, para o estado nunca ficar preso
+  const estimativa = (limpo.length * 95) / preferencias.velocidade + 4000;
+  limite = setTimeout(() => controle.terminar(), estimativa);
+
+  // Chrome corta falas com vozes remotas depois de uns 15 segundos; pausar e retomar evita
+  if (voz && !voz.localService) {
+    manterViva = setInterval(() => {
+      if (!sintese.speaking) return;
+      sintese.pause();
+      sintese.resume();
+    }, 10000);
+  }
+
+  const estavaOcupada = sintese.speaking || sintese.pending;
+  sintese.cancel();
+  if (sintese.paused) sintese.resume();
+  if (estavaOcupada) {
+    // Safari engole o speak() logo depois de um cancel(); um respiro curto resolve
+    setTimeout(() => falaAtual === controle && sintese.speak(fala), 60);
+  } else {
+    sintese.speak(fala);
+  }
+  return true;
+}
+
+/** Texto de ajuda quando não há voz em português, conforme o sistema. */
+export function dicaSemVoz() {
+  const ua = navigator.userAgent;
+  const ehIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ehAndroid = /Android/.test(ua);
+  const ehBrave = Boolean(navigator.brave);
+  if (!sintese) {
+    return 'Este navegador não tem síntese de voz. Abra o Ecoa no Chrome, no Edge ou no Safari. Enquanto isso, use o Palco para mostrar a frase.';
+  }
+  if (ehBrave) {
+    return 'O Brave esconde as vozes para proteger contra rastreamento. Toque no leão na barra de endereço e desative os escudos para este site, ou use o Palco para mostrar a frase.';
+  }
+  if (ehIOS) {
+    return 'No iPhone, abra Ajustes, Acessibilidade, Conteúdo Falado, Vozes e baixe uma voz em Português (Brasil). Depois volte ao Ecoa.';
+  }
+  if (ehAndroid) {
+    return 'No Android, instale ou atualize os Serviços de fala do Google e baixe a voz em Português (Brasil) nas configurações de conversão de texto em voz.';
+  }
+  return 'Instale uma voz em Português (Brasil) nas configurações de fala do sistema e recarregue o Ecoa. Enquanto isso, use o Palco para mostrar a frase.';
+}

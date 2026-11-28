@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>Ecoa</title>
+    <meta name="description" content="Prancha digital de comunicação com voz. Toque numa frase e o celular fala por você." />
+    <meta name="theme-color" content="#eae4d7" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ecoa" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/brand/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/brand/icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="assets/brand/icons/apple-touch-icon.png" />
+    <link rel="preload" href="assets/fontes/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fontes/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Aplica tema e tamanhos antes da primeira pintura, para não piscar
+      (function () {
+        var ajustes = {};
+        try {
+          ajustes = (JSON.parse(localStorage.getItem('ecoa:dados')) || {}).ajustes || {};
+        } catch (e) {}
+        var tema = ajustes.tema || 'sistema';
+        if (tema === 'sistema') {
+          tema = matchMedia('(prefers-contrast: more)').matches
+            ? 'contraste'
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'escuro'
+              : 'claro';
+        }
+        var raiz = document.documentElement;
+        raiz.dataset.tema = tema;
+        if (ajustes.tamanhoTexto) raiz.style.setProperty('--escala-texto', ajustes.tamanhoTexto);
+        if (ajustes.tamanhoBotoes) raiz.style.setProperty('--escala-toque', ajustes.tamanhoBotoes);
+      })();
+    </script>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/componentes.css" />
+    <link rel="stylesheet" href="css/telas.css" />
+    <link rel="stylesheet" href="css/animacoes.css" />
+    <script type="module" src="js/app.js"></script>
+  </head>
+  <body>
+    <a class="pular-para-conteudo" href="#conteudo">Pular para o conteúdo</a>
+
+    <div class="app" id="app">
+      <header class="cabecalho" id="cabecalho">
+        <div class="cabecalho-inicio">
+          <a class="botao-icone" id="botao-voltar" href="#inicio" aria-label="Voltar para as frases" hidden></a>
+          <span class="logo" id="logo-cabecalho"></span>
+          <h1 class="cabecalho-titulo" id="titulo-vista" hidden></h1>
+        </div>
+        <nav class="cabecalho-acoes" id="acoes-cabecalho" aria-label="Principal">
+          <a class="botao botao--secundario botao-escrever" href="#escrever" id="link-escrever"></a>
+          <a class="botao-icone" href="#ajustes" id="link-ajustes" aria-label="Ajustes"></a>
+        </nav>
+      </header>
+
+      <main id="conteudo" class="conteudo" tabindex="-1">
+        <section id="vista-frases" class="vista vista-frases" aria-label="Frases"></section>
+        <section id="vista-escrever" class="vista vista-escrever" aria-labelledby="titulo-vista" hidden></section>
+        <section id="vista-ajustes" class="vista vista-ajustes" aria-labelledby="titulo-vista" hidden></section>
+      </main>
+
+      <footer class="doca" id="doca">
+        <div class="respostas" id="respostas" role="group" aria-label="Respostas rápidas"></div>
+      </footer>
+    </div>
+
+    <div class="palco" id="palco" role="dialog" aria-modal="true" aria-label="Palco" hidden>
+      <div class="palco-barra">
+        <p class="palco-dica">Toque na frase para repetir</p>
+        <button class="botao palco-fechar" type="button">Fechar</button>
+      </div>
+      <button class="palco-area" type="button">
+        <span class="palco-eco" aria-hidden="true"></span>
+        <span class="palco-texto"></span>
+      </button>
+    </div>
+
+    <div class="boas-vindas" id="boas-vindas" role="dialog" aria-modal="true" aria-labelledby="bv-titulo" hidden></div>
+
+    <dialog class="folha" id="dialogo-acoes"></dialog>
+    <dialog class="folha" id="dialogo-editor"></dialog>
+    <dialog class="folha" id="dialogo-confirmar"></dialog>
+
+    <div class="regiao-aviso" role="status" aria-live="polite">
+      <div id="aviso" class="aviso" hidden></div>
+    </div>
+    <p id="anuncio-fala" class="visualmente-oculto" aria-live="polite"></p>
+    <div class="camada-eco" aria-hidden="true"></div>
+
+    <noscript>
+      <p style="padding: 1rem">O Ecoa precisa de JavaScript ligado para funcionar.</p>
+    </noscript>
+  </body>
+</html>
