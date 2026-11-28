@@ -1,0 +1,214 @@
+/* Animações e estado de fala. Só transform e opacity se movem. */
+
+.camada-eco {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 40;
+}
+
+.eco {
+  position: fixed;
+  pointer-events: none;
+}
+
+/* Arcos da variação A: presos ao cartão, entre a camada lima e o texto */
+.cartao-eco {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.cartao-eco .eco {
+  position: absolute;
+}
+
+.cartao-eco .eco-arco-perto {
+  fill: var(--cor-sobre-voz);
+}
+
+.cartao-eco .eco-arco-longe {
+  fill: color-mix(in srgb, var(--cor-sobre-voz) 55%, var(--cor-voz));
+}
+
+.eco svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.eco-arco {
+  transform-box: fill-box;
+  transform-origin: left center;
+  opacity: 0;
+}
+
+.eco-arco-perto {
+  fill: var(--cor-eco-1);
+}
+
+.eco-arco-longe {
+  fill: var(--cor-eco-2);
+}
+
+.eco--contorno {
+  border: var(--linha-forte) solid var(--cor-eco-1);
+  opacity: 0;
+}
+
+/* Estado de fala: camada lima que acende por opacidade, atrás do conteúdo */
+.falavel {
+  position: relative;
+  isolation: isolate;
+}
+
+.falavel::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--linha) * -1);
+  border-radius: inherit;
+  background: var(--cor-voz);
+  opacity: 0;
+  z-index: -1;
+  transition: opacity var(--dur-rapida) var(--curva-padrao);
+  pointer-events: none;
+}
+
+.falavel.falando::before {
+  opacity: 1;
+}
+
+.falavel.falando,
+.falavel.falando * {
+  color: var(--cor-sobre-voz);
+}
+
+.falavel.falando .icone {
+  fill: var(--cor-sobre-voz);
+}
+
+/* Toque: o cartão afunda de leve */
+.afundavel {
+  transition: transform var(--dur-rapida) var(--curva-padrao);
+}
+
+.afundavel:active {
+  transform: scale(0.97);
+}
+
+/* Variação C: o símbolo do cabeçalho mantém os arcos pulsando durante a fala */
+.ecoando .cabecalho .logo-onda {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: onda-pulsa 1.1s var(--curva-saida) infinite;
+}
+
+.ecoando .cabecalho .logo-onda-longe {
+  animation-delay: 0.16s;
+}
+
+@keyframes onda-pulsa {
+  0% {
+    opacity: 0.25;
+    transform: translateX(-6%) scale(0.92);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.25;
+    transform: translateX(10%) scale(1.06);
+  }
+}
+
+/* Boas-vindas: o único momento orquestrado. Os arcos do símbolo entram um após o outro. */
+.boas-vindas .logo-onda {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: onda-entra 900ms var(--curva-saida) both;
+}
+
+.boas-vindas .logo-onda-perto {
+  animation-delay: 350ms;
+}
+
+.boas-vindas .logo-onda-longe {
+  animation-delay: 520ms;
+}
+
+@keyframes onda-entra {
+  from {
+    opacity: 0;
+    transform: translateX(-24%) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Palco */
+.palco-eco {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.palco-eco-peca {
+  position: absolute;
+  opacity: 0;
+}
+
+.palco-eco-peca svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Simulação da página de teste, igual ao bloco de prefers-reduced-motion abaixo */
+.sem-movimento .falavel.falando {
+  outline: var(--linha-forte) solid var(--cor-sobre-voz);
+  outline-offset: -6px;
+}
+
+.sem-movimento .falavel::before {
+  transition: none;
+}
+
+.sem-movimento .ecoando .cabecalho .logo-onda,
+.sem-movimento.ecoando .cabecalho .logo-onda {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .afundavel:active {
+    transform: none;
+  }
+
+  /* Sem movimento, a fala se mostra por cor e contorno */
+  .falavel.falando {
+    outline: var(--linha-forte) solid var(--cor-sobre-voz);
+    outline-offset: -6px;
+  }
+
+  .ecoando .cabecalho .logo-onda {
+    animation: none;
+  }
+}

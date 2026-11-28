@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Ecoa: variações do eco</title>
+    <link rel="icon" href="../assets/brand/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/componentes.css" />
+    <link rel="stylesheet" href="../css/animacoes.css" />
+    <style>
+      body {
+        padding: var(--e5) var(--e4) var(--e7);
+      }
+      .topo {
+        max-width: 72rem;
+        margin: 0 auto var(--e6);
+        display: grid;
+        gap: var(--e4);
+      }
+      .topo h1 {
+        font-size: var(--t-titulo);
+      }
+      .topo p {
+        max-width: 60ch;
+        color: var(--cor-tinta-suave);
+      }
+      .controles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--e3);
+        align-items: center;
+      }
+      .controles .segmentado {
+        grid-template-columns: repeat(3, auto);
+      }
+      .variacoes {
+        max-width: 72rem;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+        gap: var(--e6) var(--e5);
+      }
+      .variacao {
+        display: grid;
+        gap: var(--e3);
+        align-content: start;
+      }
+      .variacao h2 {
+        font-size: var(--t-destaque);
+      }
+      .variacao > p {
+        color: var(--cor-tinta-suave);
+        min-height: 4.5em;
+      }
+      .tela {
+        border: var(--linha) solid var(--cor-linha-forte);
+        border-radius: var(--raio-g);
+        padding: var(--e3);
+        background: var(--cor-fundo);
+        display: grid;
+        gap: var(--e3);
+      }
+      .cabecalho {
+        display: flex;
+        align-items: center;
+        height: 2.75rem;
+        padding: 0 var(--e1);
+      }
+      .cabecalho .logo {
+        height: 1.9rem;
+      }
+      .cabecalho .logo svg {
+        height: 100%;
+        width: auto;
+      }
+      .logo-1 { fill: var(--logo-1); }
+      .logo-2 { fill: var(--logo-2); }
+      .logo-3 { fill: var(--logo-3); }
+      .mini-palco {
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        height: 9rem;
+        border-radius: var(--raio-m);
+        background: var(--cor-papel);
+        font-size: 2rem;
+        font-weight: 700;
+        isolation: isolate;
+      }
+      .mini-palco span {
+        position: relative;
+        z-index: 1;
+      }
+      .mini-palco.falando {
+        outline: var(--linha-forte) solid var(--cor-voz);
+        outline-offset: -3px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topo">
+      <h1>Três jeitos de ecoar</h1>
+      <p>
+        Toque em qualquer cartão. A fala é simulada por 2,5 segundos, ou usa a voz do navegador se houver. Todas as
+        variações saem dos dois arcos de onda do símbolo oficial.
+      </p>
+      <div class="controles">
+        <fieldset class="segmentado" aria-label="Tema">
+          <label><input type="radio" name="tema" value="claro" checked />Claro</label>
+          <label><input type="radio" name="tema" value="escuro" />Escuro</label>
+          <label><input type="radio" name="tema" value="contraste" />Alto contraste</label>
+        </fieldset>
+        <label class="interruptor" style="gap: var(--e3)">
+          Simular sem movimento
+          <input type="checkbox" id="sem-movimento" />
+        </label>
+        <label class="interruptor" style="gap: var(--e3)">
+          Usar voz real
+          <input type="checkbox" id="voz-real" />
+        </label>
+      </div>
+    </header>
+
+    <main class="variacoes">
+      <section class="variacao" data-variante="arcos">
+        <h2>A. Arcos que viajam</h2>
+        <p>O cartão vira o balão do símbolo: os dois arcos nascem dentro dele, junto à borda, e saem por ela. Repete enquanto fala. É a variação padrão.</p>
+        <div class="tela"></div>
+      </section>
+      <section class="variacao" data-variante="contorno">
+        <h2>B. O cartão é o quadrado</h2>
+        <p>O cartão faz o papel de um quadrado da prancha do símbolo. O contorno dele cresce em dois anéis e se dissolve.</p>
+        <div class="tela"></div>
+      </section>
+      <section class="variacao" data-variante="duradouro">
+        <h2>C. Eco que dura a fala</h2>
+        <p>Um arco curto nasce do ponto tocado, e o símbolo do cabeçalho mantém os arcos pulsando até a voz terminar.</p>
+        <div class="tela"></div>
+      </section>
+    </main>
+
+    <template id="modelo-tela">
+      <div class="cabecalho"><div class="logo"></div></div>
+      <ul class="grade-frases">
+        <li class="item-frase item--larga">
+          <div class="cartao cartao--destaque falavel afundavel">
+            <button class="cartao-falar" type="button"><span class="cartao-texto">Pode repetir mais devagar, por favor?</span></button>
+          </div>
+        </li>
+        <li class="item-frase">
+          <div class="cartao falavel afundavel">
+            <button class="cartao-falar" type="button"><span class="cartao-texto">Uma refeição, por favor.</span></button>
+          </div>
+        </li>
+        <li class="item-frase">
+          <div class="cartao falavel afundavel">
+            <button class="cartao-falar" type="button"><span class="cartao-texto">Até mais!</span></button>
+          </div>
+        </li>
+      </ul>
+      <button class="mini-palco" type="button" aria-label="Palco: repetir"><div class="palco-eco"></div><span>Obrigado!</span></button>
+    </template>
+
+    <script type="module">
+      import { iniciarEco, iniciarEcoPalco, forcarSemMovimento } from '../js/animacoes.js';
+      import { montarLogo } from '../js/marca.js';
+
+      const modelo = document.querySelector('#modelo-tela');
+      for (const secao of document.querySelectorAll('.variacao')) {
+        const tela = secao.querySelector('.tela');
+        tela.append(modelo.content.cloneNode(true));
+        montarLogo(tela.querySelector('.logo'), '../assets/brand/svg/ecoa-logo-horizontal.svg');
+        // Cada tela tem seu próprio cabeçalho; a variação C pulsa só o dela
+        secao.addEventListener('click', (evento) => {
+          const botao = evento.target.closest('.cartao-falar, .mini-palco');
+          if (!botao) return;
+          const variante = secao.dataset.variante;
+          const texto = botao.textContent.trim();
+          if (botao.classList.contains('mini-palco')) {
+            const eco = iniciarEcoPalco(botao);
+            simularFala(texto, () => eco.parar());
+            return;
+          }
+          const cartao = botao.closest('.cartao');
+          const eco = iniciarEco(cartao, { variante, ponto: { x: evento.clientX, y: evento.clientY } });
+          // Cada tela de teste tem seu cabeçalho: o pulso fica só nela
+          document.documentElement.classList.remove('ecoando');
+          secao.classList.add('ecoando');
+          simularFala(texto, () => {
+            eco.parar();
+            secao.classList.remove('ecoando');
+          });
+        });
+      }
+
+      function simularFala(texto, aoTerminar) {
+        if (document.querySelector('#voz-real').checked && 'speechSynthesis' in window) {
+          speechSynthesis.cancel();
+          const fala = new SpeechSynthesisUtterance(texto);
+          fala.lang = 'pt-BR';
+          fala.onend = fala.onerror = aoTerminar;
+          speechSynthesis.speak(fala);
+        } else {
+          setTimeout(aoTerminar, 2500);
+        }
+      }
+
+      document.querySelectorAll('input[name="tema"]').forEach((r) =>
+        r.addEventListener('change', () => (document.documentElement.dataset.tema = r.value)),
+      );
+      document.querySelector('#sem-movimento').addEventListener('change', (e) => forcarSemMovimento(e.target.checked));
+    </script>
+  </body>
+</html>
