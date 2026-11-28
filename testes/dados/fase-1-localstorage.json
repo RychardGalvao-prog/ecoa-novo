@@ -1,0 +1,498 @@
+{
+  "versaoEsquema": 1,
+  "frases": [
+    {
+      "id": "p-secretaria-1",
+      "texto": "Vim resolver uma questão da minha matrícula.",
+      "categoria": "secretaria",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-secretaria-2",
+      "texto": "Preciso de uma declaração de vínculo.",
+      "categoria": "secretaria",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-secretaria-3",
+      "texto": "Quero pedir meu histórico escolar.",
+      "categoria": "secretaria",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-secretaria-4",
+      "texto": "Pode me explicar isso por escrito?",
+      "categoria": "secretaria",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-secretaria-5",
+      "texto": "Qual é o prazo para entregar esse documento?",
+      "categoria": "secretaria",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-secretaria-6",
+      "texto": "Isso pode ser pedido pelo SIGAA?",
+      "categoria": "secretaria",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-secretaria-7",
+      "texto": "Preciso falar com a coordenação do meu curso.",
+      "categoria": "secretaria",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-secretaria-8",
+      "texto": "Onde eu faço o trancamento de disciplina?",
+      "categoria": "secretaria",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-biblioteca-1",
+      "texto": "Quero pegar este livro emprestado.",
+      "categoria": "biblioteca",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-biblioteca-2",
+      "texto": "Vim devolver este livro.",
+      "categoria": "biblioteca",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-biblioteca-3",
+      "texto": "Pode renovar meu empréstimo?",
+      "categoria": "biblioteca",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-biblioteca-4",
+      "texto": "Onde fica este livro?",
+      "categoria": "biblioteca",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-biblioteca-5",
+      "texto": "Tem alguma sala de estudo livre?",
+      "categoria": "biblioteca",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-biblioteca-6",
+      "texto": "Como entro no wi-fi daqui?",
+      "categoria": "biblioteca",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-ru-1",
+      "texto": "Uma refeição, por favor.",
+      "categoria": "ru",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 3,
+      "ultimoUso": "2026-11-28T19:24:26.362Z",
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-ru-3",
+      "texto": "Qual é o cardápio de hoje?",
+      "categoria": "ru",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-ru-4",
+      "texto": "Isso tem glúten ou lactose?",
+      "categoria": "ru",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-ru-5",
+      "texto": "Pode colocar um pouco mais?",
+      "categoria": "ru",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-ru-6",
+      "texto": "É só isso, por favor.",
+      "categoria": "ru",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-ru-7",
+      "texto": "Onde fica a fila?",
+      "categoria": "ru",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-social-1",
+      "texto": "Oi, tudo certo?",
+      "categoria": "social",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-social-2",
+      "texto": "Eu falo por esta tela. Pode esperar eu digitar?",
+      "categoria": "social",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-social-3",
+      "texto": "Pode repetir mais devagar?",
+      "categoria": "social",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-social-4",
+      "texto": "Prazer em te conhecer.",
+      "categoria": "social",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-social-5",
+      "texto": "Posso sentar aqui?",
+      "categoria": "social",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-social-6",
+      "texto": "Vamos fazer o trabalho juntos?",
+      "categoria": "social",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-social-7",
+      "texto": "Me manda uma mensagem no celular?",
+      "categoria": "social",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-social-8",
+      "texto": "Até mais!",
+      "categoria": "social",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-emergencia-1",
+      "texto": "Preciso de ajuda, por favor.",
+      "categoria": "emergencia",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-emergencia-2",
+      "texto": "Não estou me sentindo bem.",
+      "categoria": "emergencia",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-emergencia-3",
+      "texto": "Chame alguém para me ajudar.",
+      "categoria": "emergencia",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-emergencia-4",
+      "texto": "Preciso de um lugar calmo agora.",
+      "categoria": "emergencia",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-emergencia-5",
+      "texto": "Não sei onde estou. Pode me ajudar?",
+      "categoria": "emergencia",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-emergencia-6",
+      "texto": "Ligue para o meu contato de emergência.",
+      "categoria": "emergencia",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "p-emergencia-7",
+      "texto": "Por favor, ligue para o SAMU, número 192.",
+      "categoria": "emergencia",
+      "icone": null,
+      "cor": null,
+      "padrao": true,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:25.756Z"
+    },
+    {
+      "id": "f-mx0su7vo-rdpn5",
+      "texto": "Minha matrícula é 2024001234.",
+      "categoria": "secretaria",
+      "icone": "star",
+      "cor": null,
+      "padrao": false,
+      "usos": 0,
+      "ultimoUso": null,
+      "criadaEm": "2026-11-28T19:24:26.340Z"
+    }
+  ],
+  "categorias": [
+    {
+      "id": "secretaria",
+      "nome": "Secretaria",
+      "icone": "identification-card"
+    },
+    {
+      "id": "biblioteca",
+      "nome": "Biblioteca",
+      "icone": "books"
+    },
+    {
+      "id": "ru",
+      "nome": "RU",
+      "icone": "fork-knife"
+    },
+    {
+      "id": "social",
+      "nome": "Social",
+      "icone": "chats-circle"
+    },
+    {
+      "id": "emergencia",
+      "nome": "Emergência",
+      "icone": "first-aid"
+    }
+  ],
+  "respostasRapidas": [
+    {
+      "id": "sim",
+      "rotulo": "Sim",
+      "texto": "Sim.",
+      "icone": "check"
+    },
+    {
+      "id": "nao",
+      "rotulo": "Não",
+      "texto": "Não.",
+      "icone": "x"
+    },
+    {
+      "id": "obrigado",
+      "rotulo": "Obrigado(a)",
+      "texto": "Obrigado.",
+      "icone": "hand-heart"
+    },
+    {
+      "id": "nao-entendi",
+      "rotulo": "Não entendi",
+      "texto": "Não entendi. Pode repetir, por favor?",
+      "icone": "question"
+    }
+  ],
+  "perfis": [
+    {
+      "id": "geral",
+      "nome": "Geral",
+      "fixadas": [
+        "p-social-3",
+        "p-secretaria-4",
+        "p-social-2",
+        "p-emergencia-1",
+        "f-mx0su7vo-rdpn5",
+        "p-biblioteca-3"
+      ]
+    }
+  ],
+  "perfilAtivo": "geral",
+  "abertura": {
+    "texto": "Oi! Eu falo pelo celular. Pode falar comigo normalmente.",
+    "saudacaoPorHorario": true
+  },
+  "historico": [
+    {
+      "texto": "Onde fica o bloco de engenharia?",
+      "em": "2026-11-28T19:24:26.361Z"
+    },
+    {
+      "texto": "Vou chegar atrasada hoje.",
+      "em": "2026-11-28T19:24:26.360Z"
+    }
+  ],
+  "variaveis": {
+    "nome": "Ana",
+    "curso": ""
+  },
+  "ajustes": {
+    "tema": "escuro",
+    "corDestaque": "#6a2c5a",
+    "tamanhoTexto": 1.2,
+    "tamanhoBotoes": 1,
+    "vozURI": null,
+    "velocidade": 0.9,
+    "tom": 1,
+    "agradecimento": "obrigada"
+  },
+  "boasVindasVistas": true
+}
