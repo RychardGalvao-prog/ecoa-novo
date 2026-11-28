@@ -52,6 +52,12 @@
   flex: none;
 }
 
+/* Título recebe foco só para orientar o leitor de tela; não é controle */
+.cabecalho-titulo:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .cabecalho-titulo {
   font-size: var(--t-destaque);
   font-weight: 800;
@@ -441,7 +447,6 @@
 }
 
 .faixa-valor {
-  font-variant-numeric: tabular-nums;
   color: var(--cor-tinta-suave);
   font-weight: 700;
 }

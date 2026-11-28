@@ -1,4 +1,4 @@
-# Ecoa: plano da Fase 1 (aguardando aprovação)
+# Ecoa: plano da Fase 1 (aprovado e implementado; ver README)
 
 ## 0. Situação do ambiente
 - **Marca extraída** de ecoa-logo-pack.zip para assets/brand: 6 SVGs, 8 ícones de PWA e favicons, LEIA-ME.txt. O zip original continua na raiz.

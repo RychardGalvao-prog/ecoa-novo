@@ -193,6 +193,8 @@ function aplicarRota() {
 
   const anterior = vistaAtual;
   vistaAtual = rota;
+  // A barra de fala pertence à tela onde a fala começou
+  if (barraFala) barraFala.hidden = true;
   const config = VISTAS[rota];
   for (const [nome, v] of Object.entries(VISTAS)) document.querySelector(v.secao).hidden = nome !== rota;
 
@@ -226,12 +228,23 @@ window.addEventListener('hashchange', aplicarRota);
 
 /* Layout: altura visível (teclado virtual), doca e cabeçalho */
 
+// Maior altura vista na orientação atual. Com interactive-widget=resizes-content a
+// janela inteira encolhe com o teclado, então comparar com innerHeight não serve.
+let alturaCheia = 0;
+let orientacao = '';
+
 function medirAltura() {
   const vv = window.visualViewport;
   const altura = vv ? vv.height : window.innerHeight;
+  const agora = window.innerWidth > window.innerHeight ? 'paisagem' : 'retrato';
+  if (agora !== orientacao) {
+    orientacao = agora;
+    alturaCheia = 0;
+  }
+  alturaCheia = Math.max(alturaCheia, altura, window.innerHeight);
   raiz.style.setProperty('--altura-visivel', `${altura}px`);
   const campoFocado = document.activeElement?.matches?.('textarea, input[type="text"], input:not([type])');
-  raiz.classList.toggle('teclado-aberto', Boolean(campoFocado && vv && vv.height < window.innerHeight * 0.8));
+  raiz.classList.toggle('teclado-aberto', Boolean(campoFocado && altura < alturaCheia * 0.78));
   medirDoca();
 }
 
