@@ -1,0 +1,15 @@
+Pacote de logo do Ecoa (vetorizado a partir do JPG original)
+
+svg/ecoa-simbolo.svg          símbolo colorido (fundo transparente), para fundos claros
+svg/ecoa-simbolo-escuro.svg   símbolo em tons claros, para o tema escuro
+svg/ecoa-simbolo-mono.svg     símbolo em uma cor só (currentColor), para o alto contraste
+svg/ecoa-logo-horizontal.svg  símbolo + "ecoa", para o cabeçalho do app
+svg/ecoa-logo-vertical.svg    símbolo + "ecoa", para boas-vindas e capa do relatório
+svg/ecoa-logo-completo.svg    com o slogan "Prancha digital de comunicação com voz"
+
+icons/icon-192.png, icon-512.png            ícones do PWA (purpose: any)
+icons/icon-maskable-192.png, -512.png       ícones do PWA (purpose: maskable, com margem de segurança)
+icons/apple-touch-icon.png                  ícone para iPhone (180x180)
+icons/favicon.svg, favicon-32.png, favicon-48.png
+
+Cores do logo: verde escuro #15402A, verde médio #40684C, verde claro #86A28A, fundo bege #EAE4D7
