@@ -1,6 +1,7 @@
 // Persistência no localStorage, exportação e importação de backup em JSON.
 
-import { dadosIniciais, migrar } from './migracoes.js';
+import { dadosIniciais, migrar, ErroDeDados } from './migracoes.js';
+import { exportarFotos, importarFotos } from './fotos.js';
 
 const CHAVE = 'ecoa:dados';
 
@@ -37,8 +38,11 @@ function dataDeHoje() {
   return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
 }
 
-export function exportar(dados) {
-  const conteudo = JSON.stringify({ ...dados, exportadoEm: new Date().toISOString(), app: 'Ecoa' }, null, 2);
+/** Baixa o backup: dados e fotos num JSON só. */
+export async function exportar(dados) {
+  const idsFotos = dados.frases.map((f) => f.foto).filter(Boolean);
+  const fotos = idsFotos.length ? await exportarFotos(idsFotos) : {};
+  const conteudo = JSON.stringify({ ...dados, fotos, exportadoEm: new Date().toISOString(), app: 'Ecoa' }, null, 2);
   const blob = new Blob([conteudo], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -50,15 +54,22 @@ export function exportar(dados) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Lê um arquivo escolhido pela pessoa e devolve os dados já migrados. Lança ErroDeDados se inválido. */
+/**
+ * Lê um backup escolhido pela pessoa. Devolve { dados, fotos } já migrados, sem gravar nada.
+ * Lança ErroDeDados se o arquivo for inválido.
+ */
 export async function lerBackup(arquivo) {
-  const texto = await arquivo.text();
   let json;
   try {
-    json = JSON.parse(texto);
+    json = JSON.parse(await arquivo.text());
   } catch {
-    const { ErroDeDados } = await import('./migracoes.js');
     throw new ErroDeDados('O arquivo não é um JSON válido.');
   }
-  return migrar(json);
+  const fotos = json && typeof json.fotos === 'object' ? json.fotos : {};
+  return { dados: migrar(json), fotos };
+}
+
+/** Grava as fotos de um backup no IndexedDB. */
+export async function gravarFotosDoBackup(fotos) {
+  await importarFotos(fotos);
 }

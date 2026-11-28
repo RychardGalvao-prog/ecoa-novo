@@ -44,9 +44,11 @@ export function iniciarPalco({ aoFechar }) {
   document.fonts?.ready.then(reajustar);
 }
 
+let fraseFalada = '';
+
 function falarNoPalco() {
   eco?.parar();
-  const frase = texto.textContent;
+  const frase = fraseFalada;
   eco = iniciarEcoPalco(palco);
   anuncio.textContent = '';
   const falou = voz.falar(frase, {
@@ -62,24 +64,50 @@ function falarNoPalco() {
 }
 
 /** Palavras com hífen (sexta-feira) viram um bloco só, para não quebrarem no hífen. */
-function preencherTexto(frase) {
-  const partes = frase.split(/(\S+-\S+)/).filter(Boolean);
-  texto.replaceChildren(
-    ...partes.map((parte) => {
+function nosDoTexto(frase) {
+  return frase
+    .split(/(\S+-\S+)/)
+    .filter(Boolean)
+    .map((parte) => {
       if (!/\S+-\S+/.test(parte)) return document.createTextNode(parte);
       const bloco = document.createElement('span');
       bloco.className = 'palco-inteira';
       bloco.textContent = parte;
       return bloco;
-    }),
-  );
+    });
 }
 
-export function abrirPalco(frase, { falarAoAbrir = false } = {}) {
+function linha(classe, conteudo) {
+  const span = document.createElement('span');
+  span.className = classe;
+  span.append(...nosDoTexto(conteudo));
+  return span;
+}
+
+/**
+ * Abre o Palco. conteudo pode ser só { texto } ou trazer { apresentacao: { nome, curso, texto } }:
+ * aí o nome vem grande, o curso menor e o texto embaixo. As proporções ficam em em,
+ * então a mesma busca de tamanho serve para os dois casos.
+ */
+export function abrirPalco(conteudo, { falarAoAbrir = false } = {}) {
+  const { texto: frase, apresentacao } = typeof conteudo === 'string' ? { texto: conteudo } : conteudo;
+  fraseFalada = frase;
   focoAnterior = document.activeElement;
   // Fecha o teclado virtual antes de medir
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  preencherTexto(frase);
+  if (apresentacao) {
+    texto.classList.add('palco-texto--apresentacao');
+    texto.replaceChildren(
+      ...[
+        apresentacao.nome && linha('palco-nome', apresentacao.nome),
+        apresentacao.curso && linha('palco-curso', apresentacao.curso),
+        apresentacao.texto && linha('palco-linha', apresentacao.texto),
+      ].filter(Boolean),
+    );
+  } else {
+    texto.classList.remove('palco-texto--apresentacao');
+    texto.replaceChildren(...nosDoTexto(frase));
+  }
   area.setAttribute('aria-label', `Repetir: ${frase}`);
   palco.hidden = false;
   document.querySelector('#app').inert = true;

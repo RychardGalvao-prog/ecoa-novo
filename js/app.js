@@ -5,19 +5,22 @@ import * as voz from './voz.js';
 import { gerarPaleta } from './cor.js';
 import { montarLogo } from './marca.js';
 import { iniciarEco, entrarVista } from './animacoes.js';
-import { icone, el, avisar } from './interface.js';
+import { icone, el, avisar, mostrarFaixa, limparFaixa, faixaOcupadaPor } from './interface.js';
+import { vibrar, somDeFala } from './retorno.js';
+import { limparOrfas } from './fotos.js';
 import { iniciarPalco, abrirPalco, fecharPalco, palcoAberto } from './palco.js';
-import { iniciarFrases, renderizarFrases, textoAbertura, atualizarSaudacao } from './telas/frases.js';
-import { iniciarDialogos, abrirAcoes, abrirEditor } from './telas/dialogos.js';
-import { iniciarEscrever, renderizarHistorico, focarCampo } from './telas/escrever.js';
+import { iniciarFrases, renderizarFrases, textoInicial, atualizarSaudacao } from './telas/frases.js';
+import { iniciarDialogos, abrirAcoes, abrirEditor, pedirVariaveis } from './telas/dialogos.js';
+import { iniciarEscrever, renderizarHistorico, renderizarSugestoes, focarCampo } from './telas/escrever.js';
 import { iniciarAjustes, renderizarAjustes } from './telas/ajustes.js';
-import { iniciarBoasVindas, mostrarBoasVindas, boasVindasAbertas } from './telas/boas-vindas.js';
+import { iniciarPerfis, renderizarPerfis, abrirSeletorDePerfil } from './telas/perfis.js';
+import { iniciarOnboarding, mostrarOnboarding, onboardingAberto } from './telas/onboarding.js';
 
 const raiz = document.documentElement;
 const consultaEscuro = matchMedia('(prefers-color-scheme: dark)');
 const consultaContraste = matchMedia('(prefers-contrast: more)');
 
-/* Aparência: tema, cor de destaque e escalas */
+/* Aparência: tema, cor de destaque, escalas e mão dominante */
 
 function temaResolvido() {
   const { tema } = estado.obter().ajustes;
@@ -32,6 +35,7 @@ function aplicarAparencia() {
   const { ajustes } = estado.obter();
   const tema = temaResolvido();
   raiz.dataset.tema = tema;
+  raiz.dataset.mao = ajustes.mao;
   raiz.style.setProperty('--escala-texto', ajustes.tamanhoTexto);
   raiz.style.setProperty('--escala-toque', ajustes.tamanhoBotoes);
 
@@ -46,82 +50,103 @@ function aplicarAparencia() {
   }
   const fundo = getComputedStyle(raiz).getPropertyValue('--cor-fundo').trim();
   document.querySelector('meta[name="theme-color"]').setAttribute('content', fundo);
+  renderizarAcoesDaDoca();
 }
 
 consultaEscuro.addEventListener('change', aplicarAparencia);
 consultaContraste.addEventListener('change', aplicarAparencia);
 
 function aplicarVoz() {
-  const { vozURI, velocidade, tom } = estado.obter().ajustes;
-  voz.definirPreferencias({ vozURI, velocidade, tom });
+  voz.definirPreferencias(estado.vozEfetiva());
 }
 
 /* Fala: um ponto só para tudo que o app fala */
 
 const anuncio = document.querySelector('#anuncio-fala');
 let ecoAtual = null;
-let barraFala = null;
-let esconderBarra = 0;
 let textoFalado = '';
 
-function criarBarraFala() {
-  barraFala = el(
+function barraDeFala(falandoAgora) {
+  return el(
     'div',
-    { class: 'barra-fala', hidden: true },
+    { class: 'barra-fala' },
     icone('waveform'),
-    el('span', { class: 'barra-fala-texto' }),
-    el('button', { class: 'botao botao--secundario', type: 'button', 'data-barra': 'palco' }, icone('arrows-out'), 'Palco'),
-    el('button', { class: 'botao', type: 'button', 'data-barra': 'parar', 'aria-label': 'Parar a fala' }, icone('x')),
+    el('span', { class: 'barra-fala-texto' }, falandoAgora ? 'Falando' : 'Mostrar no Palco?'),
+    el(
+      'button',
+      { class: 'botao botao--secundario', type: 'button', onclick: () => mostrarNoPalco(textoFalado) },
+      icone('arrows-out'),
+      'Palco',
+    ),
+    falandoAgora
+      ? el(
+          'button',
+          {
+            class: 'botao',
+            type: 'button',
+            'aria-label': 'Parar a fala',
+            onclick: () => {
+              voz.parar();
+              limparFaixa('fala');
+            },
+          },
+          icone('x'),
+        )
+      : null,
   );
-  barraFala.addEventListener('click', (e) => {
-    const acao = e.target.closest('[data-barra]')?.dataset.barra;
-    if (acao === 'palco') mostrarNoPalco(textoFalado);
-    if (acao === 'parar') {
-      voz.parar();
-      barraFala.hidden = true;
-    }
-  });
-  document.querySelector('#app').append(barraFala);
 }
 
-function mostrarBarra(texto, falandoAgora) {
-  clearTimeout(esconderBarra);
-  barraFala.querySelector('.barra-fala-texto').textContent = falandoAgora ? 'Falando' : 'Mostrar no Palco?';
-  barraFala.querySelector('[data-barra="parar"]').hidden = !falandoAgora;
-  barraFala.hidden = false;
-  if (!falandoAgora) esconderBarra = setTimeout(() => (barraFala.hidden = true), 3500);
+function mostrarBarra(falandoAgora) {
+  mostrarFaixa(barraDeFala(falandoAgora), { tipo: 'fala', duracao: falandoAgora ? 0 : 3500 });
 }
 
 /**
  * Fala um texto e faz o eco a partir do elemento de origem.
  * @param {string} texto
  * @param {Element|null} origem
- * @param {{fraseId?: string, ponto?: {x:number,y:number}}} extra
+ * @param {{fraseId?: string, ponto?: {x:number,y:number}, mostrarBarra?: boolean}} extra
  */
-function falar(texto, origem, { fraseId, ponto } = {}) {
+function falar(texto, origem, { fraseId, ponto, mostrarBarra: comBarra = true } = {}) {
+  const { vibracao, som } = estado.obter().ajustes;
+  vibrar(vibracao);
+  somDeFala(som);
   ecoAtual?.parar();
-  ecoAtual = null;
   textoFalado = texto;
   const eco = origem ? iniciarEco(origem, { ponto }) : null;
   ecoAtual = eco;
   anuncio.textContent = '';
   requestAnimationFrame(() => (anuncio.textContent = `Falando: ${texto}`));
   if (fraseId) estado.registrarUso(fraseId);
-  if (!boasVindasAbertas()) mostrarBarra(texto, true);
+  const usarBarra = comBarra && !onboardingAberto();
+  if (usarBarra) mostrarBarra(true);
+  renderizarAcoesDaDoca();
 
   const falou = voz.falar(texto, {
     aoTerminar: () => {
       eco?.parar();
       if (ecoAtual === eco) ecoAtual = null;
-      if (!palcoAberto() && !boasVindasAbertas() && textoFalado === texto) mostrarBarra(texto, false);
+      if (usarBarra && !palcoAberto() && textoFalado === texto && faixaOcupadaPor() === 'fala') mostrarBarra(false);
     },
   });
 
   if (!falou) {
     // Sem voz: o eco ainda confirma o toque e o aviso explica o que fazer
     setTimeout(() => eco?.parar(), 900);
+    limparFaixa('fala');
     avisarSemVoz(true);
   }
+}
+
+/** Fala uma frase com variáveis: se faltar valor, pergunta antes (nunca fala "chave nome"). */
+function falarFrase(textoBruto, origem, extra = {}) {
+  const faltam = estado.variaveisFaltando(textoBruto);
+  if (!faltam.length) {
+    falar(estado.preencherVariaveis(textoBruto), origem, extra);
+    return;
+  }
+  pedirVariaveis(faltam, {
+    aoFalar: ({ omitir }) => falar(estado.preencherVariaveis(textoBruto, { omitirFaltantes: omitir }), origem, extra),
+  });
 }
 
 let avisouSemVoz = false;
@@ -143,15 +168,16 @@ function avisarSemVoz(forcar = false) {
 
 /* Palco e rotas */
 
-let palcoTexto = '';
+let palcoConteudo = null;
 let entrouNoPalcoPeloApp = false;
 
-function mostrarNoPalco(texto) {
-  palcoTexto = texto;
+/** @param {string|{texto:string, apresentacao?:object}} conteudo */
+function mostrarNoPalco(conteudo) {
+  palcoConteudo = typeof conteudo === 'string' ? { texto: conteudo } : conteudo;
   voz.parar();
-  barraFala.hidden = true;
+  limparFaixa('fala');
   entrouNoPalcoPeloApp = true;
-  if (location.hash === '#palco') abrirPalco(texto, { falarAoAbrir: true });
+  if (location.hash === '#palco') abrirPalco(palcoConteudo, { falarAoAbrir: true });
   else location.hash = '#palco';
 }
 
@@ -168,6 +194,7 @@ const VISTAS = {
   inicio: { secao: '#vista-frases', titulo: null, doca: true },
   escrever: { secao: '#vista-escrever', titulo: 'Escrever', doca: true },
   ajustes: { secao: '#vista-ajustes', titulo: 'Ajustes', doca: false },
+  perfis: { secao: '#vista-perfis', titulo: 'Perfis', doca: false, voltar: '#ajustes' },
 };
 
 let vistaAtual = null;
@@ -181,11 +208,11 @@ function rotaAtual() {
 function aplicarRota() {
   const rota = rotaAtual();
   if (rota === 'palco') {
-    if (!palcoTexto) {
+    if (!palcoConteudo) {
       location.replace('#inicio');
       return;
     }
-    abrirPalco(palcoTexto, { falarAoAbrir: true });
+    abrirPalco(palcoConteudo, { falarAoAbrir: true });
     return;
   }
   if (palcoAberto()) fecharPalco();
@@ -194,7 +221,7 @@ function aplicarRota() {
   const anterior = vistaAtual;
   vistaAtual = rota;
   // A barra de fala pertence à tela onde a fala começou
-  if (barraFala) barraFala.hidden = true;
+  limparFaixa('fala');
   const config = VISTAS[rota];
   for (const [nome, v] of Object.entries(VISTAS)) document.querySelector(v.secao).hidden = nome !== rota;
 
@@ -202,17 +229,21 @@ function aplicarRota() {
   const subvista = Boolean(config.titulo);
   titulo.hidden = !subvista;
   titulo.textContent = config.titulo ?? '';
-  document.querySelector('#botao-voltar').hidden = !subvista;
+  const voltar = document.querySelector('#botao-voltar');
+  voltar.hidden = !subvista;
+  voltar.setAttribute('href', config.voltar ?? '#inicio');
+  voltar.setAttribute('aria-label', config.voltar ? 'Voltar para os Ajustes' : 'Voltar para as frases');
   document.querySelector('#logo-cabecalho').hidden = subvista;
   document.querySelector('#acoes-cabecalho').hidden = subvista;
-  document.querySelector('#doca').hidden = !config.doca;
+  atualizarDoca();
   document.title = subvista ? `${config.titulo} · Ecoa` : 'Ecoa';
 
   const conteudo = document.querySelector('#conteudo');
   conteudo.scrollTop = 0;
   if (rota === 'ajustes') renderizarAjustes();
+  if (rota === 'perfis') renderizarPerfis();
+  if (rota === 'escrever') renderizarSugestoes();
   entrarVista(document.querySelector(config.secao));
-  medirDoca();
 
   // Foco: título da subvista, ou o conteúdo ao voltar para o início
   if (anterior !== null) {
@@ -225,6 +256,67 @@ function aplicarRota() {
 }
 
 window.addEventListener('hashchange', aplicarRota);
+
+/* Doca: respostas do perfil, faixa e coluna de ações da mão dominante */
+
+function atualizarDoca() {
+  const doca = document.querySelector('#doca');
+  const config = VISTAS[vistaAtual] ?? VISTAS.inicio;
+  const comFaixa = Boolean(faixaOcupadaPor());
+  // Fora das telas com respostas, a doca aparece só para mostrar a faixa
+  doca.classList.toggle('doca--so-faixa', !config.doca);
+  doca.hidden = !config.doca && !comFaixa;
+  medirDoca();
+}
+
+document.addEventListener('ecoa:faixa', atualizarDoca);
+
+function renderizarRespostas() {
+  const caixa = document.querySelector('#respostas');
+  caixa.replaceChildren(
+    ...estado.respostasDaDoca().map((r) =>
+      el(
+        'button',
+        { class: 'resposta falavel afundavel', type: 'button', dataset: { texto: r.texto } },
+        icone(r.icone),
+        el('span', { class: 'resposta-rotulo' }, r.rotulo),
+      ),
+    ),
+  );
+}
+
+document.querySelector('#respostas').addEventListener('click', (e) => {
+  const botao = e.target.closest('.resposta');
+  if (botao) falar(botao.dataset.texto, botao, { ponto: { x: e.clientX, y: e.clientY } });
+});
+
+/** Destro e canhoto: Escrever e Palco descem para a doca, do lado do polegar. */
+function renderizarAcoesDaDoca() {
+  const caixa = document.querySelector('#doca-acoes');
+  const { mao } = estado.obter().ajustes;
+  const ativa = mao !== 'centro';
+  caixa.hidden = !ativa;
+  document.querySelector('#link-escrever').hidden = ativa;
+  if (!ativa) {
+    caixa.replaceChildren();
+    return;
+  }
+  const textoPalco = textoFalado || textoInicial().texto;
+  caixa.replaceChildren(
+    el('a', { class: 'doca-acao', href: '#escrever' }, icone('pencil-simple'), el('span', {}, 'Escrever')),
+    el(
+      'button',
+      {
+        class: 'doca-acao',
+        type: 'button',
+        'aria-label': `Mostrar no Palco: ${textoPalco}`,
+        onclick: () => mostrarNoPalco(textoFalado ? textoFalado : textoInicial()),
+      },
+      icone('arrows-out'),
+      el('span', {}, 'Palco'),
+    ),
+  );
+}
 
 /* Layout: altura visível (teclado virtual), doca e cabeçalho */
 
@@ -259,27 +351,6 @@ window.addEventListener('resize', medirAltura);
 document.addEventListener('focusin', medirAltura);
 document.addEventListener('focusout', () => setTimeout(medirAltura, 50));
 
-/* Respostas rápidas */
-
-function renderizarRespostas() {
-  const caixa = document.querySelector('#respostas');
-  caixa.replaceChildren(
-    ...estado.respostasRapidas().map((r) =>
-      el(
-        'button',
-        { class: 'resposta falavel afundavel', type: 'button', dataset: { texto: r.texto } },
-        icone(r.icone),
-        r.rotulo,
-      ),
-    ),
-  );
-}
-
-document.querySelector('#respostas').addEventListener('click', (e) => {
-  const botao = e.target.closest('.resposta');
-  if (botao) falar(botao.dataset.texto, botao, { ponto: { x: e.clientX, y: e.clientY } });
-});
-
 /* Início */
 
 function montarCabecalho() {
@@ -295,61 +366,88 @@ function montarCabecalho() {
   );
 }
 
-function editarAbertura() {
+function irParaAjustes(seletor) {
   location.hash = '#ajustes';
   requestAnimationFrame(() => {
-    const campo = document.querySelector('#abertura-texto');
-    campo?.scrollIntoView({ block: 'center' });
-    campo?.focus({ preventScroll: true });
+    const alvo = document.querySelector(seletor);
+    alvo?.scrollIntoView({ block: 'center' });
+    alvo?.focus({ preventScroll: true });
   });
+}
+
+/** Tela de partida conforme o jeito de se comunicar escolhido. */
+function rotaInicial() {
+  return estado.obter().ajustes.modoComunicacao === 'digitar' ? '#escrever' : '#inicio';
 }
 
 function iniciar() {
   aplicarAparencia();
   aplicarVoz();
   montarCabecalho();
-  criarBarraFala();
   renderizarRespostas();
 
-  iniciarDialogos({ falar, mostrarNoPalco, textoAbertura, editarAbertura });
-  iniciarFrases({ falar, abrirAcoes, abrirEditor });
-  iniciarEscrever({ falar, mostrarNoPalco, abrirEditor });
-  iniciarAjustes({ falar, reverBoasVindas: mostrarBoasVindas });
+  const ganchos = {
+    falar,
+    falarFrase,
+    mostrarNoPalco,
+    abrirAcoes,
+    abrirEditor,
+    abrirSeletorDePerfil,
+    irParaAjustes,
+    refazerOnboarding: () => mostrarOnboarding({ refazendo: true }),
+  };
+  iniciarDialogos(ganchos);
+  iniciarFrases(ganchos);
+  iniciarEscrever(ganchos);
+  iniciarAjustes(ganchos);
+  iniciarPerfis(ganchos);
   iniciarPalco({ aoFechar: fecharPalcoPedido });
-  iniciarBoasVindas({
+  iniciarOnboarding({
     falar,
     aoTerminar: () => {
-      document.querySelector('#conteudo').focus({ preventScroll: true });
+      const destino = rotaInicial();
+      if (location.hash !== destino) location.hash = destino;
+      else document.querySelector('#conteudo').focus({ preventScroll: true });
       avisarSemVoz();
     },
   });
 
   estado.aoMudar(({ motivo, salvou }) => {
     if (!salvou) avisar('Não foi possível salvar. O armazenamento do navegador pode estar cheio ou bloqueado.');
-    if (motivo === 'ajustes' || motivo === 'tudo') {
+    const tudo = motivo === 'tudo';
+    if (motivo === 'ajustes' || motivo === 'perfis' || tudo) {
       aplicarAparencia();
       aplicarVoz();
       renderizarRespostas();
     }
     // 'uso' não redesenha: o cartão que está falando não pode sumir no meio do eco
-    if (motivo === 'frases' || motivo === 'abertura' || motivo === 'tudo') renderizarFrases();
-    if (motivo === 'historico' || motivo === 'tudo') renderizarHistorico();
-    if (motivo === 'tudo') renderizarAjustes();
-    if (motivo === 'ajustes') medirDoca();
+    if (['frases', 'abertura', 'perfis', 'variaveis', 'estilo', 'ajustes'].includes(motivo) || tudo) renderizarFrases();
+    if (motivo === 'historico' || motivo === 'frases' || motivo === 'perfis' || tudo) {
+      renderizarHistorico();
+      renderizarSugestoes();
+    }
+    if (tudo) renderizarAjustes();
+    if ((motivo === 'perfis' || tudo) && vistaAtual === 'perfis') renderizarPerfis();
+    medirDoca();
   });
 
-  // Se o app abrir direto em #palco, não há frase: volta ao início
-  if (rotaAtual() === 'palco') history.replaceState(null, '', '#inicio');
+  // Se o app abrir direto em #palco, não há frase: volta à tela de partida
+  if (rotaAtual() === 'palco' || !location.hash) history.replaceState(null, '', rotaInicial());
   aplicarRota();
   medirAltura();
   setInterval(atualizarSaudacao, 60 * 1000);
 
   voz.carregarVozes().then(() => {
-    if (!vistaAtual || boasVindasAbertas()) return;
+    if (!vistaAtual || onboardingAberto()) return;
     avisarSemVoz();
   });
 
-  if (!estado.obter().boasVindasVistas) mostrarBoasVindas();
+  if (!estado.obter().onboardingFeito) mostrarOnboarding();
+
+  // Fotos que nenhuma frase usa mais saem do IndexedDB (depois da janela de desfazer)
+  setTimeout(() => {
+    limparOrfas(estado.obter().frases.map((f) => f.foto).filter(Boolean)).catch(() => {});
+  }, 15000);
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch((erro) => console.warn('Service worker não registrado.', erro));

@@ -494,44 +494,6 @@ select.campo {
   flex: 1;
 }
 
-/* Aviso curto (desfazer, confirmações) */
-.aviso {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--altura-doca, 0px) + var(--e3));
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: var(--e3);
-  width: min(calc(100% - var(--e4) * 2), 30rem);
-  min-height: var(--toque-folgado);
-  padding: var(--e1) var(--e1) var(--e1) var(--e4);
-  border-radius: var(--raio-m);
-  background: var(--cor-quadro-1);
-  color: var(--cor-sobre-quadro-1);
-  box-shadow: 0 0 0 3px var(--cor-fundo);
-  font-weight: 700;
-  transform: translateX(-50%);
-}
-
-[data-tema='contraste'] .aviso {
-  border: var(--linha) solid #000;
-  outline: var(--linha) solid #fff;
-}
-
-.aviso-texto {
-  flex: 1;
-}
-
-.aviso .botao {
-  color: var(--cor-sobre-quadro-1);
-  border-color: currentColor;
-}
-
-.aviso[hidden] {
-  display: none;
-}
-
 /* Faixa de alerta de voz */
 .alerta {
   display: flex;
@@ -555,4 +517,361 @@ select.campo {
   justify-content: flex-start;
   min-height: calc(5rem * var(--escala-toque));
   padding-right: calc(var(--toque) - var(--e1));
+}
+
+/* ===== Fase 2: cartões personalizáveis ===== */
+
+/* Tons do cartão: todos são pares já checados de contraste (quadro-1, 2, 3 e contorno) */
+.cartao--tom-escuro {
+  background: var(--cor-quadro-1);
+  color: var(--cor-sobre-quadro-1);
+  border-radius: var(--raio-balao);
+}
+
+.cartao--tom-medio {
+  background: var(--cor-quadro-2);
+  color: var(--cor-sobre-quadro-2);
+}
+
+.cartao--tom-claro {
+  background: var(--cor-quadro-3);
+  color: var(--cor-sobre-quadro-3);
+}
+
+.cartao--tom-contorno {
+  background: var(--cor-fundo);
+  border: var(--linha-forte) solid var(--cor-linha-forte);
+}
+
+.cartao--tom-escuro .icone,
+.cartao--tom-escuro .cartao-mais {
+  fill: var(--cor-sobre-quadro-1);
+  color: var(--cor-sobre-quadro-1);
+}
+
+.cartao--tom-medio .icone,
+.cartao--tom-medio .cartao-mais {
+  fill: var(--cor-sobre-quadro-2);
+  color: var(--cor-sobre-quadro-2);
+}
+
+.cartao--tom-claro .icone,
+.cartao--tom-claro .cartao-mais {
+  fill: var(--cor-sobre-quadro-3);
+  color: var(--cor-sobre-quadro-3);
+}
+
+/* Foto: ocupa o topo do cartão, sem distorcer */
+.cartao-foto {
+  display: block;
+  width: calc(100% + var(--e4) + var(--e4));
+  max-width: none;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin: calc(var(--e4) * -1) calc(var(--e4) * -1) 0;
+  border-radius: var(--raio-m) var(--raio-m) 0 0;
+  background: var(--cor-papel-2);
+}
+
+.cartao--destaque .cartao-foto,
+.cartao--tom-escuro .cartao-foto {
+  border-radius: 1.75rem 1.75rem 0 0;
+  margin-left: calc(var(--e5) * -1);
+  width: calc(100% + var(--e5) + var(--e4));
+}
+
+/* Sobre a foto, o botão de opções ganha fundo próprio, em qualquer tom de cartão */
+.cartao.cartao--com-foto .cartao-mais {
+  background: var(--cor-papel);
+  color: var(--cor-tinta);
+  fill: var(--cor-tinta);
+  border-radius: var(--raio-total);
+  top: var(--e2);
+  right: var(--e2);
+}
+
+/* Variáveis dentro do texto do cartão */
+.var {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+.var--vazia {
+  text-decoration-style: dashed;
+  opacity: 0.85;
+}
+
+.var--vazia::before {
+  content: '[';
+}
+
+.var--vazia::after {
+  content: ']';
+}
+
+/* ===== Estilos de exibição ===== */
+
+/* Lista: uma coluna, texto à esquerda, ícone ao lado */
+.grade-frases[data-estilo='lista'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--e1);
+}
+
+.grade-frases[data-estilo='lista'] .cartao-falar {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: var(--toque-folgado);
+  padding: var(--e3) calc(var(--toque) + var(--e1)) var(--e3) var(--e4);
+}
+
+.grade-frases[data-estilo='lista'] .cartao-mais {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.grade-frases[data-estilo='lista'] .cartao-foto {
+  width: 3.5rem;
+  height: 3.5rem;
+  aspect-ratio: 1;
+  margin: calc(var(--e1) * -1) 0;
+  border-radius: var(--raio-p);
+  flex: none;
+}
+
+.grade-frases[data-estilo='lista'] .cartao--destaque,
+.grade-frases[data-estilo='lista'] .cartao--tom-escuro {
+  border-radius: var(--raio-m);
+}
+
+/* Ícones: grade de 3, ícone ou foto grande e texto curto */
+.grade-frases[data-estilo='icones'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grade-frases[data-estilo='icones'] .cartao-falar {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--e2);
+  min-height: calc(7.5rem * var(--escala-toque));
+  padding: var(--e4) var(--e2) var(--e3);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+.grade-frases[data-estilo='icones'] .cartao-falar .icone {
+  width: 2.75rem;
+  height: 2.75rem;
+  fill: currentColor;
+}
+
+.grade-frases[data-estilo='icones'] .cartao-foto {
+  width: calc(100% + var(--e2) * 2);
+  aspect-ratio: 1;
+  margin: calc(var(--e4) * -1) calc(var(--e2) * -1) 0;
+}
+
+.grade-frases[data-estilo='icones'] .cartao--destaque .cartao-falar,
+.grade-frases[data-estilo='icones'] .item--larga .cartao--destaque .cartao-falar {
+  font-size: var(--t-frase);
+  padding: var(--e4) var(--e2) var(--e3);
+}
+
+.grade-frases[data-estilo='icones'] .cartao-mais {
+  width: 2.5rem;
+  min-width: var(--toque);
+}
+
+.grade-frases[data-estilo='icones'] .cartao-texto {
+  overflow-wrap: anywhere;
+}
+
+/* Texto grande: uma coluna, letra do destaque */
+.grade-frases[data-estilo='grande'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.grade-frases[data-estilo='grande'] .cartao-falar {
+  font-size: var(--t-destaque);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.grade-frases[data-estilo='grande'] .item--larga .cartao--destaque .cartao-falar,
+.grade-frases[data-estilo='grande'] .cartao--destaque .cartao-falar {
+  font-size: var(--t-titulo);
+}
+
+/* ===== Organizar ===== */
+
+.barra-organizar {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  margin-bottom: var(--e3);
+  padding: var(--e3) var(--e3) var(--e3) var(--e4);
+  border-radius: var(--raio-m);
+  border: var(--linha) dashed var(--cor-linha-forte);
+}
+
+.barra-organizar p {
+  flex: 1;
+  font-size: var(--t-legenda);
+}
+
+.lista-organizar {
+  display: grid;
+  gap: var(--e1);
+}
+
+.item-organizar {
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+  min-height: var(--toque-folgado);
+  padding-right: var(--e1);
+  border-radius: var(--raio-m);
+  background: var(--cor-papel);
+  border: var(--linha) solid var(--borda-cartao);
+}
+
+.item-organizar-texto {
+  flex: 1;
+  min-width: 0;
+  padding: var(--e2) 0;
+  font-weight: 600;
+  font-size: var(--t-frase);
+  line-height: 1.2;
+}
+
+.item-organizar .botao-icone[disabled] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.alca {
+  touch-action: none;
+  cursor: grab;
+  color: var(--cor-tinta-suave);
+}
+
+.item-organizar.arrastando {
+  position: relative;
+  z-index: 2;
+  outline: var(--linha-forte) solid var(--cor-voz);
+  cursor: grabbing;
+}
+
+/* Segmentado com ícones: ícone em cima, nome embaixo */
+.segmentado--icones label {
+  flex-direction: column;
+  gap: var(--e1);
+  min-height: calc(var(--toque) + 1.25rem);
+  font-size: var(--t-legenda);
+}
+
+/* Chips de variáveis no editor */
+.chips-variaveis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+.chip--variavel {
+  border-style: dashed;
+}
+
+.chip--acao {
+  border-color: transparent;
+  color: var(--cor-tinta-suave);
+}
+
+.nova-variavel {
+  margin-top: var(--e3);
+  padding: var(--e4);
+  border-radius: var(--raio-m);
+  background: var(--cor-papel);
+}
+
+.previa {
+  margin-top: var(--e3);
+  display: grid;
+  gap: var(--e1);
+}
+
+.previa:empty {
+  display: none;
+}
+
+.previa > p:first-child {
+  padding: var(--e3) var(--e4);
+  border-radius: var(--raio-m);
+  background: var(--cor-papel);
+  font-size: var(--t-corpo);
+}
+
+/* Tons no editor: amostra real do cartão */
+.escolha-tom {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--e2);
+}
+
+.tom {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--e1);
+  font-size: var(--t-legenda);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.tom-amostra.cartao {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--toque);
+  border-radius: var(--raio-p);
+  font-weight: 700;
+  font-size: var(--t-corpo);
+  border: var(--linha) solid var(--cor-linha);
+}
+
+.tom-amostra.cartao--tom-contorno {
+  border: var(--linha-forte) solid var(--cor-linha-forte);
+}
+
+.tom:has(input:checked) .tom-amostra {
+  outline: var(--linha-forte) solid var(--cor-tinta);
+  outline-offset: 3px;
+}
+
+.tom:has(input:focus-visible) .tom-amostra {
+  box-shadow: 0 0 0 6px var(--cor-foco);
+}
+
+.linha-foto {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.foto-miniatura {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border-radius: var(--raio-p);
+  flex: none;
 }

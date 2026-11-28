@@ -127,18 +127,18 @@
   }
 }
 
-/* Boas-vindas: o único momento orquestrado. Os arcos do símbolo entram um após o outro. */
-.boas-vindas .logo-onda {
+/* Onboarding: o único momento orquestrado. Os arcos do símbolo entram um após o outro. */
+.onboarding .logo-onda {
   transform-box: fill-box;
   transform-origin: left center;
   animation: onda-entra 900ms var(--curva-saida) both;
 }
 
-.boas-vindas .logo-onda-perto {
+.onboarding .logo-onda-perto {
   animation-delay: 350ms;
 }
 
-.boas-vindas .logo-onda-longe {
+.onboarding .logo-onda-longe {
   animation-delay: 520ms;
 }
 

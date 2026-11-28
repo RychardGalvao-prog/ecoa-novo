@@ -1,12 +1,22 @@
-// Tela de frases: abertura, contextos e a grade com hierarquia (fixadas em destaque).
+// Tela de frases: perfil, apresentação ou abertura, contextos e a grade com hierarquia.
 
 import * as estado from '../estado.js';
-import { el, icone, ligarToqueLongo } from '../interface.js';
+import { el, icone, ligarToqueLongo, abrirDialogo, fecharAoTocarFora } from '../interface.js';
+import { urlDaFoto } from '../fotos.js';
+import { ligarArrastar } from '../organizar.js';
 
 const DESTAQUES = 'destaques';
 let categoriaAtual = DESTAQUES;
+let organizando = false;
 let vista;
-let acoes;
+let ganchos;
+
+export const ESTILOS = [
+  { id: 'grade', nome: 'Grade', icone: 'squares-four' },
+  { id: 'lista', nome: 'Lista', icone: 'list' },
+  { id: 'icones', nome: 'Ícones', icone: 'image' },
+  { id: 'grande', nome: 'Texto grande', icone: 'text-aa' },
+];
 
 export function saudacaoDoHorario(data = new Date()) {
   const hora = data.getHours();
@@ -15,40 +25,76 @@ export function saudacaoDoHorario(data = new Date()) {
   return 'Boa noite!';
 }
 
-/** Texto completo da abertura, como será falado. */
+/** Texto da abertura como será falado. Variável vazia sai do texto. */
 export function textoAbertura() {
   const { abertura } = estado.obter();
-  const corpo = estado.preencherVariaveis(abertura.texto);
+  const corpo = estado.preencherVariaveis(abertura.texto, { omitirFaltantes: true });
   return abertura.saudacaoPorHorario ? `${saudacaoDoHorario()} ${corpo}` : corpo;
 }
 
-/**
- * @param {object} opcoes
- * @param {(texto: string, origem: Element, extra?: object) => void} opcoes.falar
- * @param {(alvo: {tipo: 'frase'|'abertura', id?: string}) => void} opcoes.abrirAcoes
- * @param {(dados?: object) => void} opcoes.abrirEditor
- */
-export function iniciarFrases(opcoes) {
-  acoes = opcoes;
+/** Dados do cartão de apresentação: o que aparece e o que é falado. */
+export function dadosApresentacao() {
+  const { apresentacao, abertura } = estado.obter();
+  const nome = apresentacao.mostrarNome ? estado.valorVariavel('nome') : '';
+  const curso = apresentacao.mostrarCurso ? estado.valorVariavel('curso') : '';
+  const corpo = estado.preencherVariaveis(abertura.texto, { omitirFaltantes: true });
+  const falado = [
+    abertura.saudacaoPorHorario ? saudacaoDoHorario() : '',
+    nome ? `Meu nome é ${nome}.` : '',
+    curso ? `Estudo ${curso}.` : '',
+    corpo,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { nome, curso, texto: corpo, falado };
+}
+
+/** O que a tela mostra no topo: apresentação (se ativa) ou abertura. Serve também ao Palco. */
+export function textoInicial() {
+  if (estado.obter().apresentacao.ativa) {
+    const a = dadosApresentacao();
+    return { texto: a.falado, apresentacao: { nome: a.nome, curso: a.curso, texto: a.texto } };
+  }
+  return { texto: textoAbertura() };
+}
+
+export function iniciarFrases(g) {
+  ganchos = g;
   vista = document.querySelector('#vista-frases');
 
   vista.addEventListener('click', (e) => {
+    if (organizando) {
+      tratarCliqueOrganizando(e);
+      return;
+    }
     const falar = e.target.closest('[data-falar]');
     if (falar) {
       const ponto = { x: e.clientX, y: e.clientY };
       const origem = falar.closest('.falavel') ?? falar;
-      if (falar.dataset.falar === 'abertura') {
-        acoes.falar(textoAbertura(), origem, { ponto });
+      if (falar.dataset.falar === 'inicial') {
+        ganchos.falar(textoInicial().texto, origem, { ponto });
       } else {
         const frase = estado.frasePorId(falar.dataset.falar);
-        if (frase) acoes.falar(estado.preencherVariaveis(frase.texto), origem, { ponto, fraseId: frase.id });
+        if (frase) ganchos.falarFrase(frase.texto, origem, { ponto, fraseId: frase.id });
       }
       return;
     }
     const mais = e.target.closest('[data-acoes]');
     if (mais) {
       const id = mais.dataset.acoes;
-      acoes.abrirAcoes(id === 'abertura' ? { tipo: 'abertura' } : { tipo: 'frase', id });
+      ganchos.abrirAcoes(id === 'inicial' ? { tipo: 'inicial' } : { tipo: 'frase', id });
+      return;
+    }
+    if (e.target.closest('[data-palco-inicial]')) {
+      ganchos.mostrarNoPalco(textoInicial());
+      return;
+    }
+    if (e.target.closest('.perfil-pilula')) {
+      ganchos.abrirSeletorDePerfil();
+      return;
+    }
+    if (e.target.closest('.botao-exibicao')) {
+      abrirExibicao();
       return;
     }
     const aba = e.target.closest('[role="tab"]');
@@ -57,8 +103,23 @@ export function iniciarFrases(opcoes) {
       return;
     }
     if (e.target.closest('.cartao-nova')) {
-      acoes.abrirEditor({ categoria: categoriaAtual === DESTAQUES ? 'social' : categoriaAtual, fixar: categoriaAtual === DESTAQUES });
+      ganchos.abrirEditor({ categoria: categoriaAtual === DESTAQUES ? 'social' : categoriaAtual, fixar: categoriaAtual === DESTAQUES });
     }
+  });
+
+  vista.addEventListener('submit', (e) => {
+    const formulario = e.target.closest('.escrever-rapido');
+    if (!formulario) return;
+    e.preventDefault();
+    const campo = formulario.querySelector('input');
+    const texto = campo.value.trim();
+    if (!texto) {
+      campo.focus();
+      return;
+    }
+    ganchos.falar(texto, formulario.querySelector('button'));
+    estado.registrarHistorico(texto);
+    campo.value = '';
   });
 
   // Teclado nas abas: setas, Home e End
@@ -75,16 +136,19 @@ export function iniciarFrases(opcoes) {
   });
 
   ligarToqueLongo(vista, '[data-falar]', (alvo) => {
+    if (organizando) return;
     const id = alvo.dataset.falar;
-    acoes.abrirAcoes(id === 'abertura' ? { tipo: 'abertura' } : { tipo: 'frase', id });
+    ganchos.abrirAcoes(id === 'inicial' ? { tipo: 'inicial' } : { tipo: 'frase', id });
   });
 
+  fecharAoTocarFora(document.querySelector('#dialogo-extra'));
   renderizarFrases();
 }
 
 function escolherCategoria(id, { focar }) {
   if (id === categoriaAtual) return;
   categoriaAtual = id;
+  organizando = false;
   renderizarPainel();
   atualizarAbas();
   const aba = vista.querySelector(`[role="tab"][data-categoria="${id}"]`);
@@ -103,65 +167,210 @@ function atualizarAbas() {
     aba.setAttribute('aria-selected', String(ativa));
     aba.tabIndex = ativa ? 0 : -1;
   }
-  const painel = vista.querySelector('#painel-frases');
-  painel?.setAttribute('aria-labelledby', `aba-${categoriaAtual}`);
+  vista.querySelector('#painel-frases')?.setAttribute('aria-labelledby', `aba-${categoriaAtual}`);
+}
+
+/* Texto com variáveis: preenchidas aparecem normais, vazias aparecem tracejadas com o rótulo */
+function textoComVariaveis(texto) {
+  return estado.partesDoTexto(texto).map((p) =>
+    p.tipo === 'texto' ? p.valor : el('span', { class: `var${p.vazia ? ' var--vazia' : ''}` }, p.valor),
+  );
+}
+
+function textoCurtoDe(frase) {
+  if (frase.textoCurto) return frase.textoCurto;
+  const limpo = estado.preencherVariaveis(frase.texto, { omitirFaltantes: true });
+  const palavras = limpo.split(/\s+/);
+  return palavras.length <= 4 ? limpo : `${palavras.slice(0, 4).join(' ')}…`;
 }
 
 /**
  * O ícone do contexto só aparece nos Destaques, onde contextos se misturam.
- * Dentro de um contexto ele seria repetido em todo cartão; lá só aparece o ícone
- * que a pessoa escolheu para a frase.
+ * Dentro de um contexto, só aparece o ícone ou a foto que a pessoa escolheu.
  */
-function cartaoFrase(frase, { destaque = false, larga = false, comIconeDoContexto = false } = {}) {
+function cartaoFrase(frase, { destaque = false, larga = false, comIconeDoContexto = false, estilo = 'grade' } = {}) {
   const categoria = estado.categoriaPorId(frase.categoria);
-  const texto = estado.preencherVariaveis(frase.texto);
+  const textoFalado = estado.preencherVariaveis(frase.texto, { omitirFaltantes: true });
   const nomeIcone = frase.icone ?? (comIconeDoContexto ? categoria?.icone : null);
+  const comFoto = Boolean(frase.foto);
+  const tom = frase.cor ? ` cartao--tom-${frase.cor}` : destaque ? ' cartao--destaque' : '';
+  const soIcone = estilo === 'icones';
+
+  const visual = comFoto
+    ? el('img', { class: 'cartao-foto', alt: '', 'data-foto': frase.foto, decoding: 'async' })
+    : nomeIcone
+      ? icone(nomeIcone)
+      : null;
+
   return el(
     'li',
-    { class: `item-frase${larga ? ' item--larga' : ''}` },
+    { class: `item-frase${larga ? ' item--larga' : ''}`, dataset: { id: frase.id } },
     el(
       'div',
-      { class: `cartao falavel afundavel${destaque ? ' cartao--destaque' : ''}` },
+      { class: `cartao falavel afundavel${tom}${comFoto ? ' cartao--com-foto' : ''}` },
       el(
         'button',
-        { class: `cartao-falar${nomeIcone ? '' : ' cartao-falar--sem-icone'}`, type: 'button', dataset: { falar: frase.id } },
-        nomeIcone ? icone(nomeIcone) : null,
-        el('span', { class: 'cartao-texto' }, texto),
+        {
+          class: `cartao-falar${visual ? '' : ' cartao-falar--sem-icone'}`,
+          type: 'button',
+          dataset: { falar: frase.id },
+          'aria-label': soIcone ? textoFalado : null,
+        },
+        visual,
+        el('span', { class: 'cartao-texto' }, soIcone ? textoCurtoDe(frase) : textoComVariaveis(frase.texto)),
       ),
       el(
         'button',
-        { class: 'botao-icone cartao-mais', type: 'button', 'aria-label': `Opções: ${texto}`, dataset: { acoes: frase.id } },
+        { class: 'botao-icone cartao-mais', type: 'button', 'aria-label': `Opções: ${textoFalado}`, dataset: { acoes: frase.id } },
         icone('dots-three-vertical'),
       ),
     ),
   );
 }
 
-function grade(itens, rotulo) {
-  return el('ul', { class: 'grade-frases', 'aria-label': rotulo }, itens);
+function grade(itens, rotulo, estilo) {
+  return el('ul', { class: 'grade-frases', 'data-estilo': estilo, 'aria-label': rotulo }, itens);
 }
 
 function botaoNova() {
+  return el('li', { class: 'item-frase item--larga-se-lista' }, el('button', { class: 'cartao-nova afundavel', type: 'button' }, icone('plus'), 'Nova frase'));
+}
+
+/** Coloca as fotos nas <img> depois de desenhar (o IndexedDB é assíncrono). */
+function hidratarFotos(raiz) {
+  for (const img of raiz.querySelectorAll('img[data-foto]')) {
+    urlDaFoto(img.dataset.foto).then((url) => {
+      if (url) img.src = url;
+      else img.closest('.cartao')?.classList.remove('cartao--com-foto');
+    });
+  }
+}
+
+function deveSerLarga(frase, estilo, limite) {
+  return estilo === 'grade' && frase.texto.length > limite;
+}
+
+/* Organizar: lista simples com alça e setas */
+
+function frasesParaOrganizar() {
+  if (categoriaAtual === DESTAQUES) return estado.perfilAtivo().fixadas.map((id) => estado.frasePorId(id)).filter(Boolean);
+  return estado.obter().frases.filter((f) => f.categoria === categoriaAtual);
+}
+
+function itemOrganizar(frase, posicao, total) {
+  const texto = estado.preencherVariaveis(frase.texto, { omitirFaltantes: true });
   return el(
     'li',
-    { class: 'item-frase' },
-    el('button', { class: 'cartao-nova afundavel', type: 'button' }, icone('plus'), 'Nova frase'),
+    { class: 'item-organizar', dataset: { id: frase.id } },
+    el('button', { class: 'botao-icone alca', type: 'button', 'aria-label': `Arrastar: ${texto}`, tabindex: '-1' }, icone('dots-six-vertical')),
+    el('span', { class: 'item-organizar-texto' }, texto),
+    el(
+      'button',
+      {
+        class: 'botao-icone',
+        type: 'button',
+        'aria-label': `Mover para cima: ${texto}`,
+        disabled: posicao === 0,
+        dataset: { mover: '-1', id: frase.id },
+      },
+      icone('caret-up'),
+    ),
+    el(
+      'button',
+      {
+        class: 'botao-icone',
+        type: 'button',
+        'aria-label': `Mover para baixo: ${texto}`,
+        disabled: posicao === total - 1,
+        dataset: { mover: '1', id: frase.id },
+      },
+      icone('caret-down'),
+    ),
+  );
+}
+
+function escopoOrdem() {
+  return categoriaAtual === DESTAQUES ? DESTAQUES : categoriaAtual;
+}
+
+function tratarCliqueOrganizando(e) {
+  if (e.target.closest('[data-pronto]')) {
+    organizando = false;
+    renderizarPainel();
+    vista.querySelector('.botao-exibicao')?.focus();
+    return;
+  }
+  const mover = e.target.closest('[data-mover]');
+  if (!mover) {
+    // Abas continuam funcionando; o resto fica parado enquanto organiza
+    const aba = e.target.closest('[role="tab"]');
+    if (aba) escolherCategoria(aba.dataset.categoria, { focar: false });
+    return;
+  }
+  const ids = frasesParaOrganizar().map((f) => f.id);
+  const de = ids.indexOf(mover.dataset.id);
+  const para = de + Number(mover.dataset.mover);
+  if (para < 0 || para >= ids.length) return;
+  [ids[de], ids[para]] = [ids[para], ids[de]];
+  estado.reordenar(escopoOrdem(), ids);
+  renderizarPainel();
+  // Foco segue a frase movida; se o botão sumiu (chegou na ponta), vai para o outro
+  const direcao = mover.dataset.mover;
+  const alvo =
+    vista.querySelector(`[data-mover="${direcao}"][data-id="${CSS.escape(mover.dataset.id)}"]:not([disabled])`) ??
+    vista.querySelector(`[data-mover][data-id="${CSS.escape(mover.dataset.id)}"]:not([disabled])`);
+  alvo?.focus();
+  const anuncio = document.querySelector('#anuncio-aviso');
+  anuncio.textContent = `Posição ${para + 1} de ${ids.length}.`;
+}
+
+function renderizarOrganizar(painel) {
+  const frases = frasesParaOrganizar();
+  const lista = el('ul', { class: 'lista-organizar', 'aria-label': 'Frases para organizar' }, frases.map((f, i) => itemOrganizar(f, i, frases.length)));
+  ligarArrastar(lista, {
+    rolagem: document.querySelector('#conteudo'),
+    aoSoltar: (ids) => {
+      estado.reordenar(escopoOrdem(), ids);
+      renderizarPainel();
+    },
+  });
+  painel.replaceChildren(
+    el(
+      'div',
+      { class: 'barra-organizar' },
+      el(
+        'p',
+        {},
+        categoriaAtual === DESTAQUES ? 'Organizando as fixadas deste perfil.' : 'Organizando as frases deste contexto.',
+        ' Arraste pela alça ou use as setas.',
+      ),
+      el('button', { class: 'botao botao--principal', type: 'button', dataset: { pronto: '1' } }, 'Pronto'),
+    ),
+    frases.length ? lista : el('p', { class: 'vazio' }, 'Nada para organizar aqui.'),
   );
 }
 
 function renderizarPainel() {
   const painel = vista.querySelector('#painel-frases');
+  if (organizando) {
+    renderizarOrganizar(painel);
+    return;
+  }
   const dados = estado.obter();
   const fixadas = estado.perfilAtivo().fixadas;
   const conteudo = [];
 
   if (categoriaAtual === DESTAQUES) {
+    const estilo = dados.ajustes.estiloExibicao;
     const frasesFixadas = fixadas.map((id) => estado.frasePorId(id)).filter(Boolean);
     if (frasesFixadas.length) {
       conteudo.push(
         grade(
-          frasesFixadas.map((f) => cartaoFrase(f, { destaque: true, larga: f.texto.length > 30, comIconeDoContexto: true })),
+          frasesFixadas.map((f) =>
+            cartaoFrase(f, { destaque: true, larga: deveSerLarga(f, estilo, 30), comIconeDoContexto: true, estilo }),
+          ),
           'Frases fixadas',
+          estilo,
         ),
       );
     } else {
@@ -169,7 +378,7 @@ function renderizarPainel() {
         el(
           'div',
           { class: 'vazio' },
-          el('strong', {}, 'Nada fixado ainda.'),
+          el('strong', {}, 'Nada fixado neste perfil.'),
           'Segure uma frase em qualquer contexto e escolha Fixar. Ela aparece aqui, grande, para achar rápido.',
         ),
       );
@@ -181,23 +390,29 @@ function renderizarPainel() {
     if (maisUsadas.length) {
       conteudo.push(el('h2', { class: 'titulo-secao', id: 'titulo-mais-usadas' }, 'Mais usadas'));
       conteudo.push(
-        grade(maisUsadas.map((f) => cartaoFrase(f, { larga: f.texto.length > 28, comIconeDoContexto: true })), 'Mais usadas'),
+        grade(
+          maisUsadas.map((f) => cartaoFrase(f, { larga: deveSerLarga(f, estilo, 28), comIconeDoContexto: true, estilo })),
+          'Mais usadas',
+          estilo,
+        ),
       );
     }
-    conteudo.push(el('ul', { class: 'grade-frases', style: 'margin-top: var(--e2)' }, botaoNova()));
+    conteudo.push(grade([botaoNova()], 'Criar', estilo));
   } else {
+    const estilo = estado.estiloDe(categoriaAtual);
     const daCategoria = dados.frases.filter((f) => f.categoria === categoriaAtual);
     const primeiro = daCategoria.filter((f) => fixadas.includes(f.id));
     const resto = daCategoria.filter((f) => !fixadas.includes(f.id));
     const itens = [
-      ...primeiro.map((f) => cartaoFrase(f, { destaque: true, larga: f.texto.length > 30 })),
-      ...resto.map((f) => cartaoFrase(f, { larga: f.texto.length > 28 })),
+      ...primeiro.map((f) => cartaoFrase(f, { destaque: true, larga: deveSerLarga(f, estilo, 30), estilo })),
+      ...resto.map((f) => cartaoFrase(f, { larga: deveSerLarga(f, estilo, 28), estilo })),
       botaoNova(),
     ];
     const nome = estado.categoriaPorId(categoriaAtual)?.nome ?? '';
-    conteudo.push(grade(itens, `Frases de ${nome}`));
+    conteudo.push(grade(itens, `Frases de ${nome}`, estilo));
   }
   painel.replaceChildren(...conteudo);
+  hidratarFotos(painel);
 }
 
 function atualizarMascaraTrilho(trilho) {
@@ -206,27 +421,86 @@ function atualizarMascaraTrilho(trilho) {
   trilho.classList.toggle('tem-mais-direita', trilho.scrollLeft < fim - 4);
 }
 
-export function renderizarFrases() {
-  const dados = estado.obter();
-  const { abertura } = dados;
-  const rolagemTrilho = vista.querySelector('.trilho')?.scrollLeft ?? 0;
-  if (categoriaAtual !== DESTAQUES && !estado.categoriaPorId(categoriaAtual)) categoriaAtual = DESTAQUES;
+function blocoPerfil() {
+  const perfil = estado.perfilAtivo();
+  return el(
+    'div',
+    { class: 'topo-frases' },
+    el(
+      'button',
+      { class: 'perfil-pilula', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Perfil: ${perfil.nome}. Trocar de perfil` },
+      icone(perfil.icone),
+      el('span', { class: 'perfil-pilula-nome' }, perfil.nome),
+      icone('caret-down', 'perfil-pilula-seta'),
+    ),
+  );
+}
 
-  const blocoAbertura = el(
+function blocoInicial() {
+  const dados = estado.obter();
+  const botaoMais = el(
+    'button',
+    { class: 'botao-icone cartao-mais', type: 'button', 'aria-label': 'Opções da apresentação', dataset: { acoes: 'inicial' } },
+    icone('dots-three-vertical'),
+  );
+
+  if (dados.apresentacao.ativa) {
+    const a = dadosApresentacao();
+    return el(
+      'div',
+      { class: 'abertura-bloco' },
+      el(
+        'button',
+        { class: 'apresentacao falavel afundavel', type: 'button', dataset: { falar: 'inicial' }, 'aria-label': a.falado },
+        a.nome ? el('span', { class: 'apresentacao-nome' }, a.nome) : null,
+        a.curso ? el('span', { class: 'apresentacao-curso' }, icone('student'), a.curso) : null,
+        el('span', { class: 'apresentacao-texto' }, a.texto),
+      ),
+      botaoMais,
+      el(
+        'button',
+        { class: 'botao-icone apresentacao-palco', type: 'button', 'aria-label': 'Mostrar a apresentação no Palco', dataset: { palcoInicial: '1' } },
+        icone('arrows-out'),
+      ),
+    );
+  }
+
+  botaoMais.setAttribute('aria-label', 'Opções da frase de abertura');
+  return el(
     'div',
     { class: 'abertura-bloco' },
     el(
       'button',
-      { class: 'abertura falavel afundavel', type: 'button', dataset: { falar: 'abertura' } },
-      abertura.saudacaoPorHorario ? el('span', { class: 'abertura-saudacao' }, saudacaoDoHorario()) : null,
-      el('span', { class: 'abertura-texto' }, estado.preencherVariaveis(abertura.texto)),
+      { class: 'abertura falavel afundavel', type: 'button', dataset: { falar: 'inicial' } },
+      dados.abertura.saudacaoPorHorario ? el('span', { class: 'abertura-saudacao' }, saudacaoDoHorario()) : null,
+      el('span', { class: 'abertura-texto' }, estado.preencherVariaveis(dados.abertura.texto, { omitirFaltantes: true })),
     ),
-    el(
-      'button',
-      { class: 'botao-icone cartao-mais', type: 'button', 'aria-label': 'Opções da frase de abertura', dataset: { acoes: 'abertura' } },
-      icone('dots-three-vertical'),
-    ),
+    botaoMais,
   );
+}
+
+function blocoEscreverRapido() {
+  return el(
+    'form',
+    { class: 'escrever-rapido', 'aria-label': 'Escrever e falar' },
+    el('label', { class: 'visualmente-oculto', for: 'campo-rapido' }, 'Frase para falar'),
+    el('input', {
+      class: 'campo',
+      id: 'campo-rapido',
+      type: 'text',
+      enterkeyhint: 'send',
+      autocomplete: 'off',
+      maxlength: '300',
+      placeholder: 'Escreva e toque em Falar',
+    }),
+    el('button', { class: 'botao botao--principal falavel', type: 'submit' }, icone('speaker-high'), 'Falar'),
+  );
+}
+
+export function renderizarFrases() {
+  const dados = estado.obter();
+  const rolagemTrilho = vista.querySelector('.trilho')?.scrollLeft ?? 0;
+  if (categoriaAtual !== DESTAQUES && !estado.categoriaPorId(categoriaAtual)) categoriaAtual = DESTAQUES;
 
   const abas = [{ id: DESTAQUES, nome: 'Destaques', icone: 'star' }, ...dados.categorias].map((c) =>
     el(
@@ -256,11 +530,97 @@ export function renderizarFrases() {
     'aria-labelledby': `aba-${categoriaAtual}`,
   });
 
-  vista.replaceChildren(blocoAbertura, el('nav', { class: 'contextos', 'aria-label': 'Contextos' }, trilho), painel);
+  vista.replaceChildren(
+    ...[
+    blocoPerfil(),
+    blocoInicial(),
+    dados.ajustes.modoComunicacao === 'ambos' ? blocoEscreverRapido() : null,
+    el(
+      'nav',
+      { class: 'contextos', 'aria-label': 'Contextos' },
+      trilho,
+      el(
+        'button',
+        { class: 'botao-icone botao-icone--contorno botao-exibicao', type: 'button', 'aria-label': 'Exibição e organização das frases' },
+        icone('sliders-horizontal'),
+      ),
+    ),
+    painel,
+    ].filter(Boolean),
+  );
   renderizarPainel();
   trilho.scrollLeft = rolagemTrilho;
   requestAnimationFrame(() => atualizarMascaraTrilho(trilho));
   new ResizeObserver(() => atualizarMascaraTrilho(trilho)).observe(trilho);
+}
+
+/* Folha de exibição: estilo, escopo e organizar */
+
+function abrirExibicao() {
+  const dialogo = document.querySelector('#dialogo-extra');
+  const ehDestaques = categoriaAtual === DESTAQUES;
+  const categoria = estado.categoriaPorId(categoriaAtual);
+  const estiloAtual = ehDestaques ? estado.obter().ajustes.estiloExibicao : estado.estiloDe(categoriaAtual);
+  const escopoAtual = !ehDestaques && categoria?.estilo ? 'so' : 'todos';
+
+  const opcoes = el(
+    'fieldset',
+    { class: 'campo-ajuste' },
+    el('legend', { class: 'rotulo' }, 'Como mostrar as frases'),
+    el(
+      'div',
+      { class: 'segmentado segmentado--icones' },
+      ESTILOS.map((s) =>
+        el('label', {}, el('input', { type: 'radio', name: 'estilo', value: s.id, checked: s.id === estiloAtual }), icone(s.icone), s.nome),
+      ),
+    ),
+  );
+  const escopo = ehDestaques
+    ? el('p', { class: 'dica' }, 'Nos Destaques vale o estilo de todos os contextos.')
+    : el(
+        'fieldset',
+        { class: 'campo-ajuste' },
+        el('legend', { class: 'rotulo' }, 'Onde aplicar'),
+        el(
+          'div',
+          { class: 'segmentado' },
+          el('label', {}, el('input', { type: 'radio', name: 'escopo', value: 'so', checked: escopoAtual === 'so' }), `Só em ${categoria?.nome ?? ''}`),
+          el('label', {}, el('input', { type: 'radio', name: 'escopo', value: 'todos', checked: escopoAtual === 'todos' }), 'Em todos'),
+        ),
+      );
+
+  const aplicar = () => {
+    const estilo = dialogo.querySelector('input[name="estilo"]:checked')?.value;
+    const so = dialogo.querySelector('input[name="escopo"]:checked')?.value === 'so';
+    estado.definirEstilo(!ehDestaques && so ? categoriaAtual : null, estilo);
+  };
+
+  dialogo.replaceChildren(
+    el('h2', { class: 'folha-titulo', id: 'exibicao-titulo' }, 'Exibição'),
+    el('div', { class: 'editor' }, opcoes, escopo),
+    el(
+      'button',
+      {
+        class: 'botao botao--secundario botao--largo',
+        type: 'button',
+        style: 'margin-top: var(--e5)',
+        onclick: () => {
+          dialogo.close();
+          organizando = true;
+          renderizarPainel();
+          vista.querySelector('#painel-frases').scrollIntoView({ block: 'start' });
+          vista.querySelector('[data-pronto]')?.focus({ preventScroll: true });
+        },
+      },
+      icone('arrows-down-up'),
+      ehDestaques ? 'Organizar as fixadas' : 'Organizar as frases deste contexto',
+    ),
+    el('form', { method: 'dialog', class: 'folha-rodape' }, el('button', { class: 'botao botao--principal', value: 'ok' }, 'Pronto')),
+  );
+  dialogo.addEventListener('change', aplicar);
+  dialogo.addEventListener('close', () => dialogo.removeEventListener('change', aplicar), { once: true });
+  dialogo.setAttribute('aria-labelledby', 'exibicao-titulo');
+  abrirDialogo(dialogo);
 }
 
 /** Atualiza só a saudação quando o horário muda (o app pode ficar aberto o dia todo). */

@@ -8,6 +8,7 @@ let campo;
 let botaoLimpar;
 let lista;
 let ganchos;
+let sugestoes;
 
 /**
  * @param {object} g
@@ -102,14 +103,54 @@ export function iniciarEscrever(g) {
     }
   });
 
+  sugestoes = el('section', { class: 'sugestoes', 'aria-labelledby': 'titulo-sugestoes', hidden: true });
+  sugestoes.addEventListener('click', (e) => {
+    const botao = e.target.closest('[data-sugestao]');
+    if (!botao) return;
+    const frase = estado.frasePorId(botao.dataset.sugestao);
+    if (frase) ganchos.falarFrase(frase.texto, botao, { fraseId: frase.id });
+  });
+
   vista.replaceChildren(
     el('label', { class: 'visualmente-oculto', for: 'campo-livre' }, 'Frase para falar'),
     el('div', { class: 'escrever-caixa' }, campo, botaoLimpar),
     el('div', { class: 'escrever-acoes' }, botaoFalar, botaoPalco, botaoSalvar),
+    sugestoes,
     el('h2', { class: 'titulo-secao', id: 'titulo-historico' }, 'Últimas frases'),
     lista,
   );
   renderizarHistorico();
+  renderizarSugestoes();
+}
+
+/** No modo "digitar", as fixadas do perfil ficam aqui como atalhos, abaixo do campo. */
+export function renderizarSugestoes() {
+  if (!sugestoes) return;
+  const ativo = estado.obter().ajustes.modoComunicacao === 'digitar';
+  const fixadas = estado.perfilAtivo().fixadas.map((id) => estado.frasePorId(id)).filter(Boolean);
+  sugestoes.hidden = !ativo || !fixadas.length;
+  if (sugestoes.hidden) {
+    sugestoes.replaceChildren();
+    return;
+  }
+  sugestoes.replaceChildren(
+    el('h2', { class: 'titulo-secao', id: 'titulo-sugestoes' }, 'Frases fixadas'),
+    el(
+      'ul',
+      { class: 'lista-sugestoes' },
+      fixadas.map((f) =>
+        el(
+          'li',
+          {},
+          el(
+            'button',
+            { class: 'sugestao falavel afundavel', type: 'button', dataset: { sugestao: f.id } },
+            estado.preencherVariaveis(f.texto, { omitirFaltantes: true }),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 export function renderizarHistorico() {

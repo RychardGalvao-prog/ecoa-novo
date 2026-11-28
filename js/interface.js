@@ -38,26 +38,71 @@ export function el(tag, atributos = {}, ...filhos) {
   return elemento;
 }
 
-/* Aviso curto com ação opcional (ex.: Desfazer) */
-let temporizadorAviso = 0;
+/*
+ * Faixa da doca: um espaço só, dentro da área fixa de baixo, para a barra de fala e os avisos.
+ * Como faz parte do layout, nunca cobre cartões. O aviso tem prioridade sobre a barra de fala.
+ */
+let faixaTipo = null;
+let temporizadorFaixa = 0;
 
+export function faixaOcupadaPor() {
+  return faixaTipo;
+}
+
+function avisarMudancaDaFaixa() {
+  document.dispatchEvent(new CustomEvent('ecoa:faixa', { detail: { tipo: faixaTipo } }));
+}
+
+/** Mostra conteúdo na faixa. tipo: 'aviso' ou 'fala'. Uma fala não substitui um aviso visível. */
+export function mostrarFaixa(conteudo, { tipo = 'aviso', duracao = 0 } = {}) {
+  const faixa = document.querySelector('#doca-faixa');
+  if (!faixa) return false;
+  if (tipo === 'fala' && faixaTipo === 'aviso') return false;
+  clearTimeout(temporizadorFaixa);
+  const entrando = faixa.hidden;
+  faixaTipo = tipo;
+  faixa.dataset.tipo = tipo;
+  faixa.replaceChildren(conteudo);
+  faixa.hidden = false;
+  if (entrando && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    faixa.animate(
+      [
+        { opacity: 0, transform: 'translateY(8px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 200, easing: 'cubic-bezier(0.16, 0.84, 0.3, 1)' },
+    );
+  }
+  if (duracao) temporizadorFaixa = setTimeout(() => limparFaixa(tipo), duracao);
+  avisarMudancaDaFaixa();
+  return true;
+}
+
+/** Limpa a faixa se ela estiver com o tipo pedido (ou qualquer um, sem tipo). */
+export function limparFaixa(tipo) {
+  if (tipo && faixaTipo !== tipo) return;
+  const faixa = document.querySelector('#doca-faixa');
+  clearTimeout(temporizadorFaixa);
+  faixaTipo = null;
+  if (faixa) {
+    faixa.hidden = true;
+    faixa.replaceChildren();
+  }
+  avisarMudancaDaFaixa();
+}
+
+/* Aviso curto com ação opcional (ex.: Desfazer) */
 export function avisar(texto, { acao, aoAcionar, duracao = 6000 } = {}) {
-  const aviso = document.querySelector('#aviso');
-  clearTimeout(temporizadorAviso);
-  const fechar = () => {
-    aviso.hidden = true;
-    aviso.replaceChildren();
-  };
-  aviso.replaceChildren(el('p', { class: 'aviso-texto' }, texto));
+  const conteudo = el('div', { class: 'aviso' }, el('p', { class: 'aviso-texto' }, texto));
   if (acao) {
-    aviso.append(
+    conteudo.append(
       el(
         'button',
         {
           class: 'botao botao--secundario',
           type: 'button',
           onclick: () => {
-            fechar();
+            limparFaixa('aviso');
             aoAcionar?.();
           },
         },
@@ -65,8 +110,13 @@ export function avisar(texto, { acao, aoAcionar, duracao = 6000 } = {}) {
       ),
     );
   }
-  aviso.hidden = false;
-  temporizadorAviso = setTimeout(fechar, duracao);
+  mostrarFaixa(conteudo, { tipo: 'aviso', duracao });
+  // Leitor de tela: o aviso vai para a região viva, que fica fora da faixa
+  const regiao = document.querySelector('#anuncio-aviso');
+  if (regiao) {
+    regiao.textContent = '';
+    requestAnimationFrame(() => (regiao.textContent = acao ? `${texto} Botão ${acao} disponível na parte de baixo da tela.` : texto));
+  }
 }
 
 /* Diálogos em folha inferior */
@@ -88,7 +138,10 @@ export function fecharAoTocarFora(dialogo) {
 
 export function confirmar({ titulo, texto, confirmar: rotuloConfirmar = 'Confirmar', perigo = false }) {
   const dialogo = document.querySelector('#dialogo-confirmar');
-  dialogo.replaceChildren(
+  // Montado com el(): filhos nulos (texto ausente) são ignorados
+  const conteudo = el(
+    'div',
+    {},
     el('h2', { class: 'folha-titulo', id: 'confirmar-titulo' }, titulo),
     texto ? el('p', { class: 'folha-texto' }, texto) : null,
     el(
@@ -98,6 +151,7 @@ export function confirmar({ titulo, texto, confirmar: rotuloConfirmar = 'Confirm
       el('button', { class: `botao ${perigo ? 'botao--perigo-cheio' : 'botao--principal'}`, value: 'sim' }, rotuloConfirmar),
     ),
   );
+  dialogo.replaceChildren(...conteudo.childNodes);
   dialogo.setAttribute('aria-labelledby', 'confirmar-titulo');
   return new Promise((resolver) => {
     dialogo.addEventListener('close', () => resolver(dialogo.returnValue === 'sim'), { once: true });

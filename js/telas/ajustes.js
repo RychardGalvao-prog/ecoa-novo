@@ -1,41 +1,45 @@
-// Tela de Ajustes: aparência, voz, frase de abertura e backup das frases.
+// Tela de Ajustes: seus dados, aparência, exibição, voz, toque e som, abertura, perfis e backup.
 
 import * as estado from '../estado.js';
 import * as voz from '../voz.js';
 import { el, icone, avisar, confirmar } from '../interface.js';
 import { DESTAQUES, corValida } from '../cor.js';
-import { exportar, lerBackup } from '../armazenamento.js';
+import { exportar, lerBackup, gravarFotosDoBackup } from '../armazenamento.js';
 import { AGRADECIMENTOS } from '../frases-padrao.js';
+import { vibracaoDisponivel, somDeFala } from '../retorno.js';
+import { ESTILOS } from './frases.js';
 
 let vista;
 let ganchos;
 
-/**
- * @param {object} g
- * @param {(texto: string, origem: Element) => void} g.falar
- * @param {() => void} g.reverBoasVindas
- */
 export function iniciarAjustes(g) {
   ganchos = g;
   vista = document.querySelector('#vista-ajustes');
   vista.addEventListener('change', aoMudar);
   vista.addEventListener('input', aoDigitar);
+  vista.addEventListener('click', aoClicar);
   voz.aoMudarVozes(() => {
     if (!vista.hidden) renderizarVoz();
   });
   renderizarAjustes();
 }
 
-function segmentado(nome, legenda, opcoes, atual) {
+function segmentado(nome, legenda, opcoes, atual, { comIcones = false } = {}) {
   return el(
     'fieldset',
     { class: 'campo-ajuste' },
     el('legend', { class: 'rotulo' }, legenda),
     el(
       'div',
-      { class: 'segmentado' },
-      opcoes.map(([valor, rotulo]) =>
-        el('label', {}, el('input', { type: 'radio', name: nome, value: String(valor), checked: String(valor) === String(atual) }), rotulo),
+      { class: `segmentado${comIcones ? ' segmentado--icones' : ''}` },
+      opcoes.map(([valor, rotulo, nomeIcone]) =>
+        el(
+          'label',
+          {},
+          el('input', { type: 'radio', name: nome, value: String(valor), checked: String(valor) === String(atual) }),
+          nomeIcone ? icone(nomeIcone) : null,
+          rotulo,
+        ),
       ),
     ),
   );
@@ -69,6 +73,76 @@ function faixa(id, rotulo, min, max, passo, valor) {
   );
 }
 
+function interruptor(nome, rotulo, ligado, extra = {}) {
+  return el('label', { class: 'interruptor' }, rotulo, el('input', { type: 'checkbox', name: nome, checked: ligado, ...extra }));
+}
+
+function grupo(id, titulo, ...conteudo) {
+  return el('section', { class: 'ajustes-grupo', 'aria-labelledby': `aj-${id}`, id: `grupo-${id}` }, el('h2', { id: `aj-${id}` }, titulo), ...conteudo);
+}
+
+/* Seus dados: nome, curso, informações próprias, agradecimento e cartão de apresentação */
+function blocoDados() {
+  const d = estado.obter();
+  const linhaVariavel = (v) => {
+    const fixa = v.chave === 'nome' || v.chave === 'curso';
+    const entrada = el('input', {
+      class: 'campo',
+      type: 'text',
+      id: `var-${v.chave}`,
+      maxlength: '120',
+      dataset: { variavel: v.chave },
+      autocomplete: v.chave === 'nome' ? 'given-name' : 'off',
+    });
+    entrada.value = v.valor;
+    return el(
+      'div',
+      { class: 'linha-variavel' },
+      el('label', { class: 'rotulo', for: `var-${v.chave}` }, v.rotulo),
+      el(
+        'div',
+        { class: 'linha-variavel-campo' },
+        entrada,
+        fixa
+          ? null
+          : el('button', { class: 'botao-icone', type: 'button', 'aria-label': `Apagar ${v.rotulo}`, dataset: { apagarVariavel: v.chave } }, icone('trash')),
+      ),
+    );
+  };
+  return grupo(
+    'dados',
+    'Seus dados',
+    el('p', { class: 'dica' }, 'Usados nas frases com informação sua, como "Meu nome é…", e no cartão de apresentação.'),
+    ...d.variaveis.map(linhaVariavel),
+    el(
+      'div',
+      { class: 'nova-informacao' },
+      el('label', { class: 'rotulo', for: 'nova-informacao' }, 'Nova informação'),
+      el(
+        'div',
+        { class: 'linha-variavel-campo' },
+        el('input', { class: 'campo', id: 'nova-informacao', type: 'text', maxlength: '30', placeholder: 'Ex.: Matrícula' }),
+        el('button', { class: 'botao botao--secundario', type: 'button', dataset: { criarVariavel: '1' } }, icone('plus'), 'Criar'),
+      ),
+    ),
+    segmentado(
+      'agradecimento',
+      'Como você agradece',
+      Object.entries(AGRADECIMENTOS).map(([chave, f]) => [chave, f.rotulo]),
+      d.ajustes.agradecimento,
+    ),
+    el(
+      'fieldset',
+      { class: 'campo-ajuste' },
+      el('legend', { class: 'rotulo' }, 'Cartão de apresentação'),
+      interruptor('apresentacao-ativa', 'Mostrar no topo das frases', d.apresentacao.ativa),
+      interruptor('apresentacao-nome', 'Com o nome', d.apresentacao.mostrarNome),
+      interruptor('apresentacao-curso', 'Com o curso', d.apresentacao.mostrarCurso),
+      el('p', { class: 'dica' }, 'O texto do cartão é a frase de abertura, mais abaixo.'),
+    ),
+  );
+}
+
 function blocoAparencia(a) {
   const amostras = DESTAQUES.map((d) =>
     el(
@@ -91,36 +165,42 @@ function blocoAparencia(a) {
     ),
   );
 
-  return el(
-    'section',
-    { class: 'ajustes-grupo', 'aria-labelledby': 'aj-aparencia' },
-    el('h2', { id: 'aj-aparencia' }, 'Aparência'),
+  return grupo(
+    'aparencia',
+    'Aparência',
     segmentado('tema', 'Tema', [['sistema', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro'], ['contraste', 'Alto contraste']], a.tema),
     el(
       'fieldset',
       { class: 'campo-ajuste' },
       el('legend', { class: 'rotulo' }, 'Cor de destaque'),
       el('div', { class: 'amostras' }, amostras),
-      el(
-        'p',
-        { class: 'dica', id: 'dica-destaque' },
-        a.tema === 'contraste'
-          ? 'No alto contraste a interface fica em preto e branco, então a cor de destaque não se aplica.'
-          : 'A interface inteira se ajusta à cor, sempre com contraste de leitura garantido. O logo continua nas cores do Ecoa.',
-      ),
+      el('p', { class: 'dica', id: 'dica-destaque' }, dicaDestaque(a.tema)),
     ),
     segmentado('tamanhoTexto', 'Tamanho do texto', [[1, 'Normal'], [1.2, 'Grande'], [1.4, 'Enorme']], a.tamanhoTexto),
     segmentado('tamanhoBotoes', 'Tamanho dos botões', [[1, 'Normal'], [1.2, 'Grande']], a.tamanhoBotoes),
   );
 }
 
-function blocoVoz(a) {
-  return el(
-    'section',
-    { class: 'ajustes-grupo', 'aria-labelledby': 'aj-voz', id: 'grupo-voz' },
-    el('h2', { id: 'aj-voz' }, 'Voz'),
-    el('div', { id: 'voz-conteudo', style: 'display:grid;gap:var(--e5)' }, conteudoVoz(a)),
+function dicaDestaque(tema) {
+  return tema === 'contraste'
+    ? 'No alto contraste a interface fica em preto e branco, então a cor de destaque não se aplica.'
+    : 'A interface inteira se ajusta à cor, sempre com contraste de leitura garantido. O logo continua nas cores do Ecoa.';
+}
+
+function blocoExibicao(a) {
+  return grupo(
+    'exibicao',
+    'Exibição',
+    segmentado('estiloExibicao', 'Como mostrar as frases', ESTILOS.map((s) => [s.id, s.nome, s.icone]), a.estiloExibicao, { comIcones: true }),
+    el('p', { class: 'dica' }, 'Vale para todos os contextos. Para mudar só um, use o botão Exibição ao lado dos contextos.'),
+    segmentado('mao', 'Mão que segura o celular', [['destro', 'Direita'], ['canhoto', 'Esquerda'], ['centro', 'Tanto faz']], a.mao),
+    el('p', { class: 'dica' }, 'Com direita ou esquerda, Escrever e Palco descem para a doca, do lado do polegar.'),
+    segmentado('modoComunicacao', 'O app abre em', [['tocar', 'Frases'], ['digitar', 'Escrever'], ['ambos', 'Frases com campo']], a.modoComunicacao),
   );
+}
+
+function blocoVoz(a) {
+  return grupo('voz', 'Voz', el('div', { id: 'voz-conteudo', style: 'display:grid;gap:var(--e5)' }, conteudoVoz(a)));
 }
 
 function conteudoVoz(a) {
@@ -136,36 +216,29 @@ function conteudoVoz(a) {
       ),
     );
   }
+  const perfil = estado.perfilAtivo();
+  if (perfil.voz) {
+    partes.push(el('p', { class: 'alerta' }, icone('user-circle'), `O perfil ${perfil.nome} usa voz própria. Esta é a voz padrão dos outros perfis.`));
+  }
   if (situacao.suportada) {
     const vozes = voz.listarVozes();
-    const seletor = el(
-      'select',
-      { class: 'campo', id: 'vozURI', name: 'vozURI', disabled: !vozes.length },
-      el('option', { value: '' }, vozes.length ? 'Automática (melhor voz em português)' : 'Nenhuma voz encontrada'),
-      vozes.map((v) =>
-        el('option', { value: v.voiceURI, selected: v.voiceURI === a.vozURI }, `${v.name} (${v.lang})`),
-      ),
-    );
-    partes.push(el('div', {}, el('label', { class: 'rotulo', for: 'vozURI' }, 'Voz'), seletor));
-    partes.push(faixa('velocidade', 'Velocidade', 0.5, 1.8, 0.1, a.velocidade));
-    partes.push(faixa('tom', 'Tom', 0.5, 1.5, 0.1, a.tom));
     partes.push(
       el(
-        'button',
-        { class: 'botao botao--secundario botao--largo falavel', type: 'button', id: 'testar-voz' },
-        icone('speaker-high'),
-        'Testar a voz',
+        'div',
+        {},
+        el('label', { class: 'rotulo', for: 'vozURI' }, 'Voz padrão'),
+        el(
+          'select',
+          { class: 'campo', id: 'vozURI', name: 'vozURI', disabled: !vozes.length },
+          el('option', { value: '' }, vozes.length ? 'Automática (melhor voz em português)' : 'Nenhuma voz encontrada'),
+          vozes.map((v) => el('option', { value: v.voiceURI, selected: v.voiceURI === a.vozURI }, `${v.name} (${v.lang})`)),
+        ),
       ),
     );
+    partes.push(faixa('velocidade', 'Velocidade', 0.5, 1.8, 0.1, a.velocidade));
+    partes.push(faixa('tom', 'Tom', 0.5, 1.5, 0.1, a.tom));
+    partes.push(el('button', { class: 'botao botao--secundario botao--largo falavel', type: 'button', id: 'testar-voz' }, icone('speaker-high'), 'Testar a voz'));
   }
-  partes.push(
-    segmentado(
-      'agradecimento',
-      'Como a resposta rápida agradece',
-      Object.entries(AGRADECIMENTOS).map(([chave, f]) => [chave, f.rotulo]),
-      a.agradecimento,
-    ),
-  );
   return partes;
 }
 
@@ -174,38 +247,46 @@ function renderizarVoz() {
   if (alvo) alvo.replaceChildren(...conteudoVoz(estado.obter().ajustes));
 }
 
+function blocoToqueESom(a) {
+  const temVibracao = vibracaoDisponivel();
+  return grupo(
+    'toque',
+    'Toque e som',
+    temVibracao
+      ? interruptor('vibracao', 'Vibrar de leve ao tocar', a.vibracao)
+      : el('p', { class: 'dica' }, 'Este aparelho não permite vibração pelo navegador (o iPhone não permite). O eco na tela continua mostrando cada toque.'),
+    interruptor('som', 'Som curto quando o Ecoa começa a falar', a.som),
+    el('button', { class: 'botao botao--secundario botao--largo', type: 'button', id: 'ouvir-som' }, icone('music-notes'), 'Ouvir o som'),
+    el('p', { class: 'dica' }, 'No iPhone, o som respeita a chave de silencioso.'),
+  );
+}
+
 function blocoAbertura(abertura) {
   const campo = el('textarea', { class: 'campo', id: 'abertura-texto', name: 'abertura-texto', rows: '3', maxlength: '300' });
   campo.value = abertura.texto;
-  return el(
-    'section',
-    { class: 'ajustes-grupo', 'aria-labelledby': 'aj-abertura', id: 'grupo-abertura' },
-    el('h2', { id: 'aj-abertura' }, 'Frase de abertura'),
-    el(
-      'div',
-      {},
-      el('label', { class: 'rotulo', for: 'abertura-texto' }, 'O que o Ecoa fala quando você toca na abertura'),
-      campo,
-    ),
-    el(
-      'label',
-      { class: 'interruptor' },
-      'Começar com bom dia, boa tarde ou boa noite',
-      el('input', { type: 'checkbox', name: 'saudacaoPorHorario', checked: abertura.saudacaoPorHorario }),
-    ),
+  return grupo(
+    'abertura',
+    'Frase de abertura',
+    el('div', {}, el('label', { class: 'rotulo', for: 'abertura-texto' }, 'O que o Ecoa fala quando você toca no topo das frases'), campo),
+    interruptor('saudacaoPorHorario', 'Começar com bom dia, boa tarde ou boa noite', abertura.saudacaoPorHorario),
+  );
+}
+
+function blocoPerfis() {
+  const { perfis } = estado.obter();
+  return grupo(
+    'perfis',
+    'Perfis',
+    el('p', { class: 'dica' }, `${perfis.length} ${perfis.length === 1 ? 'perfil' : 'perfis'}. Em uso: ${estado.perfilAtivo().nome}.`),
+    el('a', { class: 'botao botao--secundario botao--largo', href: '#perfis' }, icone('user-circle'), 'Gerenciar perfis'),
   );
 }
 
 function blocoFrases() {
-  return el(
-    'section',
-    { class: 'ajustes-grupo', 'aria-labelledby': 'aj-frases' },
-    el('h2', { id: 'aj-frases' }, 'Suas frases'),
-    el(
-      'p',
-      { class: 'dica' },
-      'O backup guarda frases, fixadas, histórico e ajustes num arquivo. Use para trocar de celular ou não perder nada.',
-    ),
+  return grupo(
+    'frases',
+    'Suas frases',
+    el('p', { class: 'dica' }, 'O backup guarda frases, fotos, perfis, histórico e ajustes num arquivo. Use para trocar de celular ou não perder nada.'),
     el(
       'div',
       { class: 'botoes-linha' },
@@ -213,54 +294,90 @@ function blocoFrases() {
       el('button', { class: 'botao botao--secundario', type: 'button', id: 'importar' }, icone('upload-simple'), 'Importar backup'),
     ),
     el('input', { type: 'file', id: 'arquivo-importar', accept: 'application/json,.json', hidden: true }),
-    el(
-      'button',
-      { class: 'botao botao--secundario botao--largo', type: 'button', id: 'restaurar' },
-      icone('arrow-counter-clockwise'),
-      'Restaurar frases padrão',
-    ),
+    el('button', { class: 'botao botao--secundario botao--largo', type: 'button', id: 'restaurar' }, icone('arrow-counter-clockwise'), 'Restaurar frases padrão'),
   );
 }
 
 function blocoSobre() {
-  return el(
-    'section',
-    { class: 'ajustes-grupo', 'aria-labelledby': 'aj-sobre' },
-    el('h2', { id: 'aj-sobre' }, 'Sobre'),
+  return grupo(
+    'sobre',
+    'Sobre',
     el(
       'p',
       { class: 'sobre' },
       'Ecoa, prancha digital de comunicação com voz. Projeto de Tecnologia Assistiva de Baixo Custo na UFMA. Depois do primeiro acesso, funciona sem internet.',
     ),
-    el('button', { class: 'botao botao--secundario botao--largo', type: 'button', id: 'rever-boas-vindas' }, 'Rever as boas-vindas'),
+    el('button', { class: 'botao botao--secundario botao--largo', type: 'button', id: 'refazer-onboarding' }, 'Refazer a configuração inicial'),
   );
 }
 
 export function renderizarAjustes() {
+  if (!vista) return;
   const dados = estado.obter();
   vista.replaceChildren(
+    blocoDados(),
     blocoAparencia(dados.ajustes),
+    blocoExibicao(dados.ajustes),
     blocoVoz(dados.ajustes),
+    blocoToqueESom(dados.ajustes),
     blocoAbertura(dados.abertura),
+    blocoPerfis(),
     blocoFrases(),
     blocoSobre(),
   );
-  vista.querySelector('#exportar').addEventListener('click', () => {
-    exportar(estado.obter());
-    avisar('Backup salvo na pasta de downloads.', { duracao: 3500 });
-  });
-  const arquivo = vista.querySelector('#arquivo-importar');
-  vista.querySelector('#importar').addEventListener('click', () => arquivo.click());
-  arquivo.addEventListener('change', importar);
-  vista.querySelector('#restaurar').addEventListener('click', restaurar);
-  vista.querySelector('#rever-boas-vindas').addEventListener('click', () => ganchos.reverBoasVindas());
-  vista.addEventListener('click', aoClicarVoz);
+  vista.querySelector('#arquivo-importar').addEventListener('change', importar);
 }
 
-function aoClicarVoz(e) {
-  const botao = e.target.closest('#testar-voz');
-  if (!botao) return;
-  ganchos.falar('Olá! Esta é a voz do Ecoa. Assim eu vou falar por você.', botao);
+async function aoClicar(e) {
+  const alvo = e.target.closest('button');
+  if (!alvo) return;
+  switch (alvo.id) {
+    case 'testar-voz':
+      ganchos.falar('Olá! Esta é a voz do Ecoa. Assim eu vou falar por você.', alvo);
+      return;
+    case 'ouvir-som':
+      somDeFala(true);
+      return;
+    case 'exportar':
+      await exportar(estado.obter());
+      avisar('Backup salvo na pasta de downloads.', { duracao: 3500 });
+      return;
+    case 'importar':
+      vista.querySelector('#arquivo-importar').click();
+      return;
+    case 'restaurar':
+      restaurar();
+      return;
+    case 'refazer-onboarding':
+      ganchos.refazerOnboarding();
+      return;
+  }
+  if (alvo.dataset.apagarVariavel) {
+    const chave = alvo.dataset.apagarVariavel;
+    const rotulo = estado.obter().variaveis.find((v) => v.chave === chave)?.rotulo ?? chave;
+    const sim = await confirmar({
+      titulo: `Apagar "${rotulo}"?`,
+      texto: 'Frases que usam esta informação passam a ser faladas sem ela.',
+      confirmar: 'Apagar',
+      perigo: true,
+    });
+    if (sim) {
+      estado.apagarVariavel(chave);
+      renderizarAjustes();
+    }
+    return;
+  }
+  if (alvo.dataset.criarVariavel) {
+    const campo = vista.querySelector('#nova-informacao');
+    if (!campo.value.trim()) {
+      campo.focus();
+      return;
+    }
+    const chave = estado.criarVariavel(campo.value);
+    renderizarAjustes();
+    vista.querySelector(`#var-${CSS.escape(chave)}`)?.focus();
+    avisar('Informação criada. Preencha o valor e use nas frases pelo editor.', { duracao: 4000 });
+  }
 }
 
 async function importar(e) {
@@ -268,14 +385,16 @@ async function importar(e) {
   e.target.value = '';
   if (!arquivo) return;
   try {
-    const novos = await lerBackup(arquivo);
+    const { dados: novos, fotos } = await lerBackup(arquivo);
+    const totalFotos = Object.keys(fotos).length;
     const sim = await confirmar({
       titulo: 'Trocar tudo por este backup?',
-      texto: `O arquivo tem ${novos.frases.length} frases. As frases e os ajustes de agora serão substituídos.`,
+      texto: `O arquivo tem ${novos.frases.length} frases${totalFotos ? ` e ${totalFotos} fotos` : ''}. As frases e os ajustes de agora serão substituídos.`,
       confirmar: 'Importar',
     });
     if (!sim) return;
-    estado.substituirTudo({ ...novos, boasVindasVistas: true });
+    await gravarFotosDoBackup(fotos);
+    estado.substituirTudo({ ...novos, onboardingFeito: true });
     avisar('Backup importado.', { duracao: 3000 });
   } catch (erro) {
     avisar(erro.message || 'Não foi possível ler este arquivo.', { duracao: 6000 });
@@ -290,9 +409,7 @@ async function restaurar() {
   });
   if (!sim) return;
   const total = estado.restaurarPadroes();
-  avisar(total ? `${total} ${total === 1 ? 'frase restaurada' : 'frases restauradas'}.` : 'As frases padrão já estavam completas.', {
-    duracao: 3500,
-  });
+  avisar(total ? `${total} ${total === 1 ? 'frase restaurada' : 'frases restauradas'}.` : 'As frases padrão já estavam completas.', { duracao: 3500 });
 }
 
 function aoMudar(e) {
@@ -300,39 +417,56 @@ function aoMudar(e) {
   switch (name) {
     case 'tema':
       estado.mudarAjuste('tema', value);
-      vista.querySelector('#dica-destaque').textContent =
-        value === 'contraste'
-          ? 'No alto contraste a interface fica em preto e branco, então a cor de destaque não se aplica.'
-          : 'A interface inteira se ajusta à cor, sempre com contraste de leitura garantido. O logo continua nas cores do Ecoa.';
-      break;
+      vista.querySelector('#dica-destaque').textContent = dicaDestaque(value);
+      return;
     case 'corDestaque':
-      if (value === 'livre') return;
-      estado.mudarAjuste('corDestaque', value || null);
-      break;
+      if (value !== 'livre') estado.mudarAjuste('corDestaque', value || null);
+      return;
     case 'tamanhoTexto':
     case 'tamanhoBotoes':
       estado.mudarAjuste(name, Number(value));
-      break;
+      return;
     case 'vozURI':
       estado.mudarAjuste('vozURI', value || null);
-      break;
+      return;
     case 'agradecimento':
-      estado.mudarAjuste('agradecimento', value);
-      break;
+    case 'mao':
+    case 'modoComunicacao':
+      estado.mudarAjuste(name, value);
+      return;
+    case 'estiloExibicao':
+      estado.definirEstilo(null, value);
+      return;
+    case 'vibracao':
+    case 'som':
+      estado.mudarAjuste(name, checked);
+      return;
     case 'saudacaoPorHorario':
       estado.atualizar((d) => (d.abertura.saudacaoPorHorario = checked), 'abertura');
-      break;
-    default:
-      if (e.target.id === 'cor-livre' && corValida(value)) {
-        vista.querySelector('input[name="corDestaque"][value="livre"]').checked = true;
-        vista.querySelector('.amostra-livre .amostra-cor').style.background = value;
-        estado.mudarAjuste('corDestaque', value.toLowerCase());
+      return;
+    case 'apresentacao-ativa':
+      if (checked && !estado.valorVariavel('nome') && !estado.valorVariavel('curso')) {
+        avisar('Preencha pelo menos o nome ou o curso para o cartão ter o que mostrar.', { duracao: 4500 });
       }
-      if (type === 'range') estado.mudarAjuste(name, Number(value));
+      estado.atualizar((d) => (d.apresentacao.ativa = checked), 'abertura');
+      return;
+    case 'apresentacao-nome':
+      estado.atualizar((d) => (d.apresentacao.mostrarNome = checked), 'abertura');
+      return;
+    case 'apresentacao-curso':
+      estado.atualizar((d) => (d.apresentacao.mostrarCurso = checked), 'abertura');
+      return;
   }
+  if (e.target.id === 'cor-livre' && corValida(value)) {
+    vista.querySelector('input[name="corDestaque"][value="livre"]').checked = true;
+    vista.querySelector('.amostra-livre .amostra-cor').style.background = value;
+    estado.mudarAjuste('corDestaque', value.toLowerCase());
+    return;
+  }
+  if (type === 'range') estado.mudarAjuste(name, Number(value));
 }
 
-let temporizadorAbertura = 0;
+let temporizadorTexto = 0;
 
 function aoDigitar(e) {
   const { name, value, type } = e.target;
@@ -342,11 +476,14 @@ function aoDigitar(e) {
     e.target.setAttribute('aria-valuetext', formatarFator(value));
     return;
   }
+  clearTimeout(temporizadorTexto);
   if (name === 'abertura-texto') {
-    clearTimeout(temporizadorAbertura);
-    temporizadorAbertura = setTimeout(() => {
+    temporizadorTexto = setTimeout(() => {
       const texto = value.trim();
       if (texto) estado.atualizar((d) => (d.abertura.texto = texto), 'abertura');
     }, 400);
+  } else if (e.target.dataset.variavel) {
+    const chave = e.target.dataset.variavel;
+    temporizadorTexto = setTimeout(() => estado.definirVariavel(chave, value), 400);
   }
 }

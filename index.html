@@ -68,10 +68,16 @@
         <section id="vista-frases" class="vista vista-frases" aria-label="Frases"></section>
         <section id="vista-escrever" class="vista vista-escrever" aria-labelledby="titulo-vista" hidden></section>
         <section id="vista-ajustes" class="vista vista-ajustes" aria-labelledby="titulo-vista" hidden></section>
+        <section id="vista-perfis" class="vista vista-perfis" aria-labelledby="titulo-vista" hidden></section>
       </main>
 
       <footer class="doca" id="doca">
-        <div class="respostas" id="respostas" role="group" aria-label="Respostas rápidas"></div>
+        <!-- Barra de fala e avisos entram aqui, dentro da doca: nunca cobrem cartões -->
+        <div class="doca-faixa" id="doca-faixa" hidden></div>
+        <div class="doca-corpo">
+          <div class="respostas" id="respostas" role="group" aria-label="Respostas rápidas"></div>
+          <div class="doca-acoes" id="doca-acoes" role="group" aria-label="Ações" hidden></div>
+        </div>
       </footer>
     </div>
 
@@ -86,15 +92,14 @@
       </button>
     </div>
 
-    <div class="boas-vindas" id="boas-vindas" role="dialog" aria-modal="true" aria-labelledby="bv-titulo" hidden></div>
+    <div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="ob-titulo" hidden></div>
 
     <dialog class="folha" id="dialogo-acoes"></dialog>
     <dialog class="folha" id="dialogo-editor"></dialog>
     <dialog class="folha" id="dialogo-confirmar"></dialog>
+    <dialog class="folha" id="dialogo-extra"></dialog>
 
-    <div class="regiao-aviso" role="status" aria-live="polite">
-      <div id="aviso" class="aviso" hidden></div>
-    </div>
+    <p id="anuncio-aviso" class="visualmente-oculto" role="status" aria-live="polite"></p>
     <p id="anuncio-fala" class="visualmente-oculto" aria-live="polite"></p>
     <div class="camada-eco" aria-hidden="true"></div>
 

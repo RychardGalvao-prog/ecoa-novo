@@ -2,7 +2,7 @@
 // REGRA: todo arquivo novo entra em ARQUIVOS, e qualquer mudança no app sobe VERSAO.
 // Conferir com: node ferramentas/verificar-cache.mjs
 
-const VERSAO = 'ecoa-v1';
+const VERSAO = 'ecoa-v2';
 
 const ARQUIVOS = [
   './',
@@ -29,7 +29,12 @@ const ARQUIVOS = [
   'js/telas/dialogos.js',
   'js/telas/escrever.js',
   'js/telas/ajustes.js',
-  'js/telas/boas-vindas.js',
+  'js/telas/onboarding.js',
+  'js/telas/perfis.js',
+  'js/variaveis.js',
+  'js/fotos.js',
+  'js/retorno.js',
+  'js/organizar.js',
   'assets/fontes/atkinson-hyperlegible-next.woff2',
   'assets/fontes/bricolage-grotesque.woff2',
   'assets/icones/sprite.svg',

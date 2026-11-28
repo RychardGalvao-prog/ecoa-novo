@@ -72,21 +72,67 @@ export const FRASES_PADRAO = Object.entries(porCategoria).flatMap(([categoria, t
 /** Fixadas de saída no perfil geral: as que mais servem em qualquer lugar. */
 export const FIXADAS_PADRAO = ['p-social-3', 'p-secretaria-4', 'p-social-2', 'p-emergencia-1'];
 
-export const RESPOSTAS_RAPIDAS = [
+/** Banco de respostas rápidas. Cada perfil escolhe quatro para a doca. */
+export const RESPOSTAS = [
   { id: 'sim', rotulo: 'Sim', texto: 'Sim.', icone: 'check' },
   { id: 'nao', rotulo: 'Não', texto: 'Não.', icone: 'x' },
-  { id: 'obrigado', rotulo: 'Obrigado(a)', texto: 'Obrigado.', icone: 'hand-heart' },
+  { id: 'obrigado', rotulo: 'Obrigado', texto: 'Obrigado.', icone: 'hand-heart' },
   { id: 'nao-entendi', rotulo: 'Não entendi', texto: 'Não entendi. Pode repetir, por favor?', icone: 'question' },
+  { id: 'espera', rotulo: 'Espera', texto: 'Só um momento, por favor.', icone: 'hourglass' },
+  { id: 'repetir', rotulo: 'Repete?', texto: 'Pode repetir, por favor?', icone: 'arrow-clockwise' },
+  { id: 'tudo-bem', rotulo: 'Tudo bem', texto: 'Tudo bem.', icone: 'thumbs-up' },
+  { id: 'vou-escrever', rotulo: 'Vou escrever', texto: 'Espera, vou escrever.', icone: 'keyboard' },
+  { id: 'ajuda', rotulo: 'Ajuda', texto: 'Preciso de ajuda, por favor.', icone: 'warning' },
 ];
 
-/** Formas do agradecimento, escolhidas nos Ajustes. */
+export const RESPOSTAS_DOCA_PADRAO = ['sim', 'nao', 'obrigado', 'nao-entendi'];
+
+/** Formas do agradecimento. A resposta 'obrigado' do banco usa a forma escolhida. */
 export const AGRADECIMENTOS = {
-  neutro: { rotulo: 'Obrigado(a)', texto: 'Obrigado.' },
   obrigado: { rotulo: 'Obrigado', texto: 'Obrigado.' },
   obrigada: { rotulo: 'Obrigada', texto: 'Obrigada.' },
+  agradeco: { rotulo: 'Agradeço', texto: 'Agradeço.' },
 };
 
+/** Sugestões oferecidas ao criar um perfil (não são criadas sozinhas). */
+export const SUGESTOES_PERFIL = [
+  {
+    nome: 'Dia de prova',
+    icone: 'exam',
+    fixadas: ['p-social-3', 'p-secretaria-4', 'p-emergencia-4', 'p-social-2'],
+    respostas: ['sim', 'nao', 'espera', 'repetir'],
+  },
+  {
+    nome: 'Biblioteca',
+    icone: 'books',
+    fixadas: ['p-biblioteca-1', 'p-biblioteca-2', 'p-biblioteca-3', 'p-biblioteca-4'],
+    respostas: ['sim', 'nao', 'obrigado', 'espera'],
+  },
+  {
+    nome: 'RU',
+    icone: 'fork-knife',
+    fixadas: ['p-ru-1', 'p-ru-2', 'p-ru-3', 'p-ru-4'],
+    respostas: ['sim', 'nao', 'obrigado', 'tudo-bem'],
+  },
+];
+
+export const ICONES_PERFIL = ['user-circle', 'exam', 'books', 'fork-knife', 'student', 'chats-circle', 'star', 'heart', 'first-aid', 'map-pin'];
+
+/** Tons do cartão: todos saem da paleta do tema, então o contraste já está garantido. */
+export const TONS_CARTAO = [
+  { id: null, nome: 'Padrão' },
+  { id: 'escuro', nome: 'Escuro' },
+  { id: 'medio', nome: 'Médio' },
+  { id: 'claro', nome: 'Claro' },
+  { id: 'contorno', nome: 'Contorno' },
+];
+
 export const ABERTURA_PADRAO = 'Eu me comunico por esta tela. Pode falar comigo normalmente.';
+
+export const VARIAVEIS_PADRAO = [
+  { chave: 'nome', rotulo: 'Nome', valor: '' },
+  { chave: 'curso', rotulo: 'Curso', valor: '' },
+];
 
 /** Ícones que a pessoa pode escolher para uma frase. */
 export const ICONES_FRASE = [

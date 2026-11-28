@@ -1,9 +1,25 @@
 // Esquema de dados do Ecoa e migrações entre versões.
 // Toda leitura (localStorage ou arquivo importado) passa por migrar().
 
-import { CATEGORIAS, FRASES_PADRAO, FIXADAS_PADRAO, RESPOSTAS_RAPIDAS, ABERTURA_PADRAO } from './frases-padrao.js';
+import {
+  CATEGORIAS,
+  FRASES_PADRAO,
+  FIXADAS_PADRAO,
+  RESPOSTAS,
+  RESPOSTAS_DOCA_PADRAO,
+  AGRADECIMENTOS,
+  ABERTURA_PADRAO,
+  VARIAVEIS_PADRAO,
+} from './frases-padrao.js';
 
-export const VERSAO_ESQUEMA = 1;
+export const VERSAO_ESQUEMA = 2;
+
+const ESTILOS = ['grade', 'lista', 'icones', 'grande'];
+const TONS = ['escuro', 'medio', 'claro', 'contorno'];
+
+function prefereMenosMovimento() {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 export const AJUSTES_PADRAO = {
   tema: 'sistema', // sistema | claro | escuro | contraste
@@ -13,33 +29,80 @@ export const AJUSTES_PADRAO = {
   vozURI: null, // null = melhor voz pt-BR disponível
   velocidade: 1,
   tom: 1,
-  agradecimento: 'neutro', // neutro | obrigado | obrigada
+  agradecimento: 'agradeco', // obrigado | obrigada | agradeco
+  modoComunicacao: 'tocar', // tocar | digitar | ambos
+  estiloExibicao: 'grade', // grade | lista | icones | grande
+  mao: 'centro', // destro | canhoto | centro
+  vibracao: true,
+  som: false,
 };
+
+function ajustesIniciais() {
+  // Quem pede menos movimento começa sem vibração
+  return { ...AJUSTES_PADRAO, vibracao: !prefereMenosMovimento() };
+}
+
+export function perfilNovo({ id, nome, icone = 'user-circle', fixadas = [], respostas = RESPOSTAS_DOCA_PADRAO, voz = null }) {
+  return { id, nome, icone, fixadas: [...fixadas], respostas: [...respostas], voz };
+}
 
 export function dadosIniciais() {
   const agora = new Date().toISOString();
   return {
     versaoEsquema: VERSAO_ESQUEMA,
-    frases: FRASES_PADRAO.map((f) => ({ ...f, usos: 0, ultimoUso: null, criadaEm: agora })),
-    categorias: CATEGORIAS.map((c) => ({ ...c })),
-    respostasRapidas: RESPOSTAS_RAPIDAS.map((r) => ({ ...r })),
-    perfis: [{ id: 'geral', nome: 'Geral', fixadas: [...FIXADAS_PADRAO] }],
+    onboardingFeito: false,
+    frases: FRASES_PADRAO.map((f) => ({ ...f, foto: null, textoCurto: null, usos: 0, ultimoUso: null, criadaEm: agora })),
+    categorias: CATEGORIAS.map((c) => ({ ...c, estilo: null })),
+    respostas: RESPOSTAS.map((r) => ({ ...r })),
+    perfis: [perfilNovo({ id: 'geral', nome: 'Geral', fixadas: FIXADAS_PADRAO })],
     perfilAtivo: 'geral',
     abertura: { texto: ABERTURA_PADRAO, saudacaoPorHorario: true },
+    apresentacao: { ativa: false, mostrarNome: true, mostrarCurso: true },
+    variaveis: VARIAVEIS_PADRAO.map((v) => ({ ...v })),
     historico: [],
-    variaveis: { nome: '', curso: '' },
-    ajustes: { ...AJUSTES_PADRAO },
-    boasVindasVistas: false,
+    ajustes: ajustesIniciais(),
   };
 }
 
 /**
  * Migrações: a chave é a versão de destino. Cada função recebe os dados na
- * versão anterior e devolve na versão da chave. Exemplo para a Fase 2:
- *   2: (d) => ({ ...d, versaoEsquema: 2, perfis: d.perfis.map(...) })
+ * versão anterior e devolve na versão da chave.
  */
 const MIGRACOES = {
-  // A versão 1 é a primeira; não há o que migrar.
+  // Fase 1 para Fase 2: personalização
+  2: (d) => {
+    const { boasVindasVistas, respostasRapidas, ...resto } = d;
+    const antigas = d.variaveis && typeof d.variaveis === 'object' && !Array.isArray(d.variaveis) ? d.variaveis : {};
+    const variaveis = VARIAVEIS_PADRAO.map((v) => ({ ...v, valor: typeof antigas[v.chave] === 'string' ? antigas[v.chave] : '' }));
+    for (const [chave, valor] of Object.entries(antigas)) {
+      if (!variaveis.some((v) => v.chave === chave) && /^\w+$/.test(chave)) {
+        variaveis.push({ chave, rotulo: chave, valor: String(valor ?? '') });
+      }
+    }
+    const agradecimentoAntigo = d.ajustes?.agradecimento;
+    return {
+      ...resto,
+      versaoEsquema: 2,
+      // Quem já usava não passa pelo onboarding
+      onboardingFeito: Boolean(boasVindasVistas),
+      variaveis,
+      apresentacao: { ativa: false, mostrarNome: true, mostrarCurso: true },
+      respostas: RESPOSTAS.map((r) => ({ ...r })),
+      perfis: (Array.isArray(d.perfis) ? d.perfis : []).map((p) => ({
+        ...p,
+        icone: 'user-circle',
+        respostas: [...RESPOSTAS_DOCA_PADRAO],
+        voz: null,
+      })),
+      frases: (Array.isArray(d.frases) ? d.frases : []).map((f) => ({ ...f, foto: null, textoCurto: null })),
+      categorias: (Array.isArray(d.categorias) ? d.categorias : []).map((c) => ({ ...c, estilo: null })),
+      ajustes: {
+        ...(d.ajustes ?? {}),
+        // Na Fase 1, "neutro" mostrava Obrigado(a) e falava "Obrigado": mantém o que era falado
+        agradecimento: agradecimentoAntigo === 'obrigada' ? 'obrigada' : 'obrigado',
+      },
+    };
+  },
 };
 
 export class ErroDeDados extends Error {}
@@ -52,6 +115,15 @@ function texto(valor, maximo = 500) {
   return typeof valor === 'string' ? valor.slice(0, maximo) : '';
 }
 
+function vozValida(v) {
+  if (!v || typeof v !== 'object') return null;
+  return {
+    vozURI: typeof v.vozURI === 'string' ? v.vozURI : null,
+    velocidade: Number.isFinite(v.velocidade) ? v.velocidade : 1,
+    tom: Number.isFinite(v.tom) ? v.tom : 1,
+  };
+}
+
 /** Completa campos ausentes e descarta lixo, sem perder o que é válido. */
 function normalizar(d) {
   const base = dadosIniciais();
@@ -62,34 +134,70 @@ function normalizar(d) {
       texto: texto(f.texto, 300),
       categoria: typeof f.categoria === 'string' ? f.categoria : 'social',
       icone: typeof f.icone === 'string' ? f.icone : null,
-      cor: typeof f.cor === 'string' ? f.cor : null,
+      cor: TONS.includes(f.cor) ? f.cor : null,
+      foto: typeof f.foto === 'string' ? f.foto : null,
+      textoCurto: texto(f.textoCurto, 30).trim() || null,
       padrao: Boolean(f.padrao),
       usos: Number.isFinite(f.usos) ? f.usos : 0,
       ultimoUso: typeof f.ultimoUso === 'string' ? f.ultimoUso : null,
       criadaEm: typeof f.criadaEm === 'string' ? f.criadaEm : new Date().toISOString(),
     }));
-  const categorias = lista(d.categorias).filter((c) => c && c.id && c.nome);
+  const categorias = lista(d.categorias)
+    .filter((c) => c && c.id && c.nome)
+    .map((c) => ({ id: c.id, nome: texto(c.nome, 40), icone: c.icone || 'map-pin', estilo: ESTILOS.includes(c.estilo) ? c.estilo : null }));
+  const respostas = lista(d.respostas)
+    .filter((r) => r && r.id && texto(r.rotulo).trim() && texto(r.texto).trim())
+    .map((r) => ({ id: r.id, rotulo: texto(r.rotulo, 30), texto: texto(r.texto, 200), icone: r.icone || 'chat-text' }));
+  const idsRespostas = new Set((respostas.length ? respostas : base.respostas).map((r) => r.id));
   const perfis = lista(d.perfis)
     .filter((p) => p && p.id)
-    .map((p) => ({ id: p.id, nome: texto(p.nome, 60) || 'Perfil', fixadas: lista(p.fixadas).filter((id) => typeof id === 'string') }));
+    .map((p) => {
+      const escolhidas = lista(p.respostas).filter((id) => idsRespostas.has(id)).slice(0, 4);
+      return perfilNovo({
+        id: p.id,
+        nome: texto(p.nome, 40) || 'Perfil',
+        icone: typeof p.icone === 'string' ? p.icone : 'user-circle',
+        fixadas: lista(p.fixadas).filter((id) => typeof id === 'string'),
+        respostas: escolhidas.length === 4 ? escolhidas : RESPOSTAS_DOCA_PADRAO,
+        voz: vozValida(p.voz),
+      });
+    });
+  const variaveis = lista(d.variaveis)
+    .filter((v) => v && /^\w+$/.test(v.chave ?? ''))
+    .map((v) => ({ chave: v.chave, rotulo: texto(v.rotulo, 30) || v.chave, valor: texto(v.valor, 120) }));
+  for (const padrao of base.variaveis) {
+    if (!variaveis.some((v) => v.chave === padrao.chave)) variaveis.unshift({ ...padrao });
+  }
+  const ajustes = { ...base.ajustes, ...(d.ajustes && typeof d.ajustes === 'object' ? d.ajustes : {}) };
+  if (!AGRADECIMENTOS[ajustes.agradecimento]) ajustes.agradecimento = AJUSTES_PADRAO.agradecimento;
+  if (!ESTILOS.includes(ajustes.estiloExibicao)) ajustes.estiloExibicao = 'grade';
+  if (!['destro', 'canhoto', 'centro'].includes(ajustes.mao)) ajustes.mao = 'centro';
+  if (!['tocar', 'digitar', 'ambos'].includes(ajustes.modoComunicacao)) ajustes.modoComunicacao = 'tocar';
+  const apresentacao = d.apresentacao && typeof d.apresentacao === 'object' ? d.apresentacao : {};
+
   return {
     versaoEsquema: VERSAO_ESQUEMA,
+    onboardingFeito: Boolean(d.onboardingFeito),
     frases,
     categorias: categorias.length ? categorias : base.categorias,
-    respostasRapidas: lista(d.respostasRapidas).length ? d.respostasRapidas : base.respostasRapidas,
+    respostas: respostas.length ? respostas : base.respostas,
     perfis: perfis.length ? perfis : base.perfis,
     perfilAtivo: perfis.some((p) => p.id === d.perfilAtivo) ? d.perfilAtivo : (perfis[0]?.id ?? 'geral'),
     abertura: {
       texto: texto(d.abertura?.texto, 300) || base.abertura.texto,
       saudacaoPorHorario: d.abertura?.saudacaoPorHorario !== false,
     },
+    apresentacao: {
+      ativa: Boolean(apresentacao.ativa),
+      mostrarNome: apresentacao.mostrarNome !== false,
+      mostrarCurso: apresentacao.mostrarCurso !== false,
+    },
+    variaveis,
     historico: lista(d.historico)
       .filter((h) => h && texto(h.texto).trim())
       .slice(0, 20)
       .map((h) => ({ texto: texto(h.texto, 300), em: typeof h.em === 'string' ? h.em : new Date().toISOString() })),
-    variaveis: { ...base.variaveis, ...(d.variaveis && typeof d.variaveis === 'object' ? d.variaveis : {}) },
-    ajustes: { ...AJUSTES_PADRAO, ...(d.ajustes && typeof d.ajustes === 'object' ? d.ajustes : {}) },
-    boasVindasVistas: Boolean(d.boasVindasVistas),
+    ajustes,
   };
 }
 

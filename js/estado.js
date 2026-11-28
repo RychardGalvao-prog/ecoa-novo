@@ -1,8 +1,9 @@
 // Estado central do app. Toda mudança passa por atualizar(), que salva e avisa as telas.
 
 import { carregar, salvar } from './armazenamento.js';
-import { dadosIniciais } from './migracoes.js';
+import { dadosIniciais, perfilNovo } from './migracoes.js';
 import { FRASES_PADRAO, AGRADECIMENTOS } from './frases-padrao.js';
+import * as variaveis from './variaveis.js';
 
 const eventos = new EventTarget();
 let dados = carregar();
@@ -33,10 +34,18 @@ export function aoMudar(funcao) {
   return () => eventos.removeEventListener('mudou', ouvinte);
 }
 
+function novoId(prefixo = 'f') {
+  return `${prefixo}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function perfilDo(d) {
+  return d.perfis.find((p) => p.id === d.perfilAtivo) ?? d.perfis[0];
+}
+
 /* Consultas */
 
 export function perfilAtivo() {
-  return dados.perfis.find((p) => p.id === dados.perfilAtivo) ?? dados.perfis[0];
+  return perfilDo(dados);
 }
 
 export function estaFixada(id) {
@@ -51,26 +60,56 @@ export function categoriaPorId(id) {
   return dados.categorias.find((c) => c.id === id);
 }
 
-/** Troca {nome}, {curso} etc. pelos valores salvos. Variável vazia fica como está. */
-export function preencherVariaveis(texto) {
-  return texto.replace(/\{(\w+)\}/g, (inteiro, chave) => {
-    const valor = dados.variaveis?.[chave];
-    return valor ? valor : inteiro;
-  });
+export function valorVariavel(chave) {
+  return dados.variaveis.find((v) => v.chave === chave)?.valor?.trim() ?? '';
 }
 
-export function respostasRapidas() {
-  const forma = AGRADECIMENTOS[dados.ajustes.agradecimento] ?? AGRADECIMENTOS.neutro;
-  return dados.respostasRapidas.map((r) => (r.id === 'obrigado' ? { ...r, rotulo: forma.rotulo, texto: forma.texto } : r));
+/** Troca {nome}, {curso} etc. pelos valores. Vazias ficam como estão, para a tela decidir. */
+export function preencherVariaveis(texto, opcoes) {
+  return variaveis.preencher(texto, dados.variaveis, opcoes);
 }
 
-/* Ações */
-
-function novoId() {
-  return `f-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+export function variaveisFaltando(texto) {
+  return variaveis.faltando(texto, dados.variaveis);
 }
 
-export function criarFrase({ texto, categoria, icone = null, fixar = false }) {
+export function partesDoTexto(texto) {
+  return variaveis.partes(texto, dados.variaveis);
+}
+
+/** Resposta do banco com o agradecimento na forma escolhida. */
+function comAgradecimento(r) {
+  if (r.id !== 'obrigado') return r;
+  const forma = AGRADECIMENTOS[dados.ajustes.agradecimento] ?? AGRADECIMENTOS.obrigado;
+  return { ...r, rotulo: forma.rotulo, texto: forma.texto };
+}
+
+export function bancoDeRespostas() {
+  return dados.respostas.map(comAgradecimento);
+}
+
+/** As quatro respostas da doca, conforme o perfil ativo. */
+export function respostasDaDoca() {
+  return perfilAtivo()
+    .respostas.map((id) => dados.respostas.find((r) => r.id === id))
+    .filter(Boolean)
+    .map(comAgradecimento);
+}
+
+/** Voz do perfil ativo ou, se ele não tiver uma, a voz padrão dos Ajustes. */
+export function vozEfetiva() {
+  const { vozURI, velocidade, tom } = dados.ajustes;
+  return perfilAtivo().voz ?? { vozURI, velocidade, tom };
+}
+
+/** Estilo de exibição de um contexto: o próprio ou o global. */
+export function estiloDe(categoriaId) {
+  return categoriaPorId(categoriaId)?.estilo ?? dados.ajustes.estiloExibicao;
+}
+
+/* Frases */
+
+export function criarFrase({ texto, categoria, icone = null, cor = null, foto = null, textoCurto = null, fixar = false }) {
   const id = novoId();
   atualizar((d) => {
     d.frases.push({
@@ -78,35 +117,40 @@ export function criarFrase({ texto, categoria, icone = null, fixar = false }) {
       texto: texto.trim(),
       categoria,
       icone,
-      cor: null,
+      cor,
+      foto,
+      textoCurto: textoCurto?.trim() || null,
       padrao: false,
       usos: 0,
       ultimoUso: null,
       criadaEm: new Date().toISOString(),
     });
-    if (fixar) d.perfis.find((p) => p.id === d.perfilAtivo).fixadas.push(id);
+    if (fixar) perfilDo(d).fixadas.push(id);
   }, 'frases');
   return id;
 }
 
-export function editarFrase(id, { texto, categoria, icone, fixar }) {
+export function editarFrase(id, campos) {
   atualizar((d) => {
     const frase = d.frases.find((f) => f.id === id);
     if (!frase) return;
-    frase.texto = texto.trim();
-    frase.categoria = categoria;
-    frase.icone = icone;
-    const perfil = d.perfis.find((p) => p.id === d.perfilAtivo);
-    const ja = perfil.fixadas.includes(id);
-    if (fixar && !ja) perfil.fixadas.push(id);
-    if (!fixar && ja) perfil.fixadas = perfil.fixadas.filter((x) => x !== id);
+    for (const chave of ['texto', 'categoria', 'icone', 'cor', 'foto', 'textoCurto']) {
+      if (chave in campos) frase[chave] = typeof campos[chave] === 'string' ? campos[chave].trim() || null : campos[chave];
+    }
+    if (!frase.texto) frase.texto = '…';
+    if ('fixar' in campos) {
+      const perfil = perfilDo(d);
+      const ja = perfil.fixadas.includes(id);
+      if (campos.fixar && !ja) perfil.fixadas.push(id);
+      if (!campos.fixar && ja) perfil.fixadas = perfil.fixadas.filter((x) => x !== id);
+    }
   }, 'frases');
 }
 
 export function alternarFixada(id) {
   let agora = false;
   atualizar((d) => {
-    const perfil = d.perfis.find((p) => p.id === d.perfilAtivo);
+    const perfil = perfilDo(d);
     if (perfil.fixadas.includes(id)) {
       perfil.fixadas = perfil.fixadas.filter((x) => x !== id);
     } else {
@@ -138,6 +182,27 @@ export function removerFrase(id) {
     }, 'frases');
 }
 
+/**
+ * Nova ordem para um grupo de frases. Em 'destaques' muda a ordem das fixadas do perfil;
+ * num contexto, as frases do grupo trocam de lugar entre si e as outras ficam onde estão.
+ */
+export function reordenar(escopo, idsEmOrdem) {
+  atualizar((d) => {
+    if (escopo === 'destaques') {
+      const perfil = perfilDo(d);
+      const resto = perfil.fixadas.filter((id) => !idsEmOrdem.includes(id));
+      perfil.fixadas = [...idsEmOrdem.filter((id) => perfil.fixadas.includes(id)), ...resto];
+      return;
+    }
+    const posicoes = [];
+    d.frases.forEach((f, i) => idsEmOrdem.includes(f.id) && posicoes.push(i));
+    const porId = new Map(d.frases.map((f) => [f.id, f]));
+    idsEmOrdem.forEach((id, i) => {
+      if (posicoes[i] !== undefined) d.frases[posicoes[i]] = porId.get(id);
+    });
+  }, 'ordem');
+}
+
 /** Devolve as frases padrão apagadas e o texto original das editadas. As criadas ficam. */
 export function restaurarPadroes() {
   let restauradas = 0;
@@ -146,15 +211,26 @@ export function restaurarPadroes() {
     FRASES_PADRAO.forEach((original, posicao) => {
       const atual = d.frases.find((f) => f.id === original.id);
       if (!atual) {
-        d.frases.splice(Math.min(posicao, d.frases.length), 0, { ...original, usos: 0, ultimoUso: null, criadaEm: agora });
+        d.frases.splice(Math.min(posicao, d.frases.length), 0, {
+          ...original,
+          foto: null,
+          textoCurto: null,
+          usos: 0,
+          ultimoUso: null,
+          criadaEm: agora,
+        });
         restauradas++;
       } else if (atual.texto !== original.texto || atual.categoria !== original.categoria || atual.icone !== original.icone) {
         Object.assign(atual, { texto: original.texto, categoria: original.categoria, icone: original.icone });
         restauradas++;
       }
     });
-    const iniciais = dadosIniciais();
-    d.categorias = iniciais.categorias;
+    // Contextos padrão apagados ou renomeados voltam; os criados pela pessoa ficam
+    for (const c of dadosIniciais().categorias) {
+      const atual = d.categorias.find((x) => x.id === c.id);
+      if (!atual) d.categorias.push(c);
+      else Object.assign(atual, { nome: c.nome, icone: c.icone });
+    }
   }, 'frases');
   return restauradas;
 }
@@ -177,11 +253,96 @@ export function registrarHistorico(texto) {
   }, 'historico');
 }
 
-export function removerDoHistorico(texto) {
-  atualizar((d) => {
-    d.historico = d.historico.filter((h) => h.texto !== texto);
-  }, 'historico');
+/* Contextos */
+
+export function criarCategoria(nome, icone = 'map-pin') {
+  const id = novoId('c');
+  atualizar((d) => d.categorias.push({ id, nome: nome.trim(), icone, estilo: null }), 'frases');
+  return id;
 }
+
+export function definirEstilo(categoriaId, estilo) {
+  atualizar((d) => {
+    if (categoriaId) {
+      const c = d.categorias.find((x) => x.id === categoriaId);
+      if (c) c.estilo = estilo;
+    } else {
+      d.ajustes.estiloExibicao = estilo;
+      d.categorias.forEach((c) => (c.estilo = null));
+    }
+  }, 'estilo');
+}
+
+/* Variáveis */
+
+export function definirVariavel(chave, valor) {
+  atualizar((d) => {
+    const v = d.variaveis.find((x) => x.chave === chave);
+    if (v) v.valor = valor.trim();
+  }, 'variaveis');
+}
+
+export function criarVariavel(rotulo, valor = '') {
+  const chave = variaveis.chaveDoRotulo(rotulo, dados.variaveis.map((v) => v.chave));
+  atualizar((d) => d.variaveis.push({ chave, rotulo: rotulo.trim(), valor: valor.trim() }), 'variaveis');
+  return chave;
+}
+
+export function renomearVariavel(chave, rotulo) {
+  atualizar((d) => {
+    const v = d.variaveis.find((x) => x.chave === chave);
+    if (v && rotulo.trim()) v.rotulo = rotulo.trim();
+  }, 'variaveis');
+}
+
+/** Apaga a variável. Frases que a usavam passam a ter o trecho omitido na fala. */
+export function apagarVariavel(chave) {
+  if (chave === 'nome' || chave === 'curso') return;
+  atualizar((d) => (d.variaveis = d.variaveis.filter((v) => v.chave !== chave)), 'variaveis');
+}
+
+/* Perfis */
+
+export function criarPerfil({ nome, icone, fixadas = [], respostas, voz = null }) {
+  const id = novoId('p');
+  atualizar((d) => {
+    const existentes = new Set(d.frases.map((f) => f.id));
+    d.perfis.push(perfilNovo({ id, nome: nome.trim() || 'Perfil', icone, fixadas: fixadas.filter((x) => existentes.has(x)), respostas, voz }));
+  }, 'perfis');
+  return id;
+}
+
+export function editarPerfil(id, campos) {
+  atualizar((d) => {
+    const p = d.perfis.find((x) => x.id === id);
+    if (!p) return;
+    if (typeof campos.nome === 'string' && campos.nome.trim()) p.nome = campos.nome.trim();
+    if (campos.icone) p.icone = campos.icone;
+    if (Array.isArray(campos.respostas) && campos.respostas.length === 4) p.respostas = campos.respostas;
+    if ('voz' in campos) p.voz = campos.voz;
+  }, 'perfis');
+}
+
+export function apagarPerfil(id) {
+  if (id === 'geral' || dados.perfis.length < 2) return;
+  atualizar((d) => {
+    d.perfis = d.perfis.filter((p) => p.id !== id);
+    if (d.perfilAtivo === id) d.perfilAtivo = d.perfis[0].id;
+  }, 'perfis');
+}
+
+export function trocarPerfil(id) {
+  if (!dados.perfis.some((p) => p.id === id)) return;
+  atualizar((d) => (d.perfilAtivo = id), 'perfis');
+}
+
+export function criarResposta({ rotulo, texto, icone = 'chat-text' }) {
+  const id = novoId('r');
+  atualizar((d) => d.respostas.push({ id, rotulo: rotulo.trim(), texto: texto.trim(), icone }), 'perfis');
+  return id;
+}
+
+/* Ajustes */
 
 export function mudarAjuste(chave, valor) {
   atualizar((d) => {
