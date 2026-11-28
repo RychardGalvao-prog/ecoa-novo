@@ -1,0 +1,182 @@
+/* Tokens do Ecoa: fontes, escalas e as três paletas de tema.
+   As cores semânticas (--cor-*) são o que a interface usa. A cor de destaque
+   escolhida pelo usuário sobrescreve essas variáveis em js/cor.js. */
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('../assets/fontes/atkinson-hyperlegible-next.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../assets/fontes/bricolage-grotesque.woff2') format('woff2');
+  font-weight: 500 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Marca: fixas, nunca mudam com a cor de destaque */
+  --marca-verde-escuro: #15402a;
+  --marca-verde-medio: #40684c;
+  --marca-verde-claro: #86a28a;
+  --marca-bege: #eae4d7;
+  --marca-lima: #d4f25a;
+
+  --fonte-leitura: 'Atkinson Hyperlegible Next', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --fonte-titulo: 'Bricolage Grotesque', var(--fonte-leitura);
+
+  /* Escalas controladas pelos Ajustes */
+  --escala-texto: 1;
+  --escala-toque: 1;
+
+  /* Escala tipográfica, razão 1,25 a partir de 20px */
+  --t-legenda: calc(1rem * var(--escala-texto));
+  --t-corpo: calc(1.125rem * var(--escala-texto));
+  --t-frase: calc(1.25rem * var(--escala-texto));
+  --t-destaque: calc(1.5625rem * var(--escala-texto));
+  --t-titulo: calc(1.953rem * var(--escala-texto));
+  --t-abertura: calc(clamp(1.75rem, 1.1rem + 3.4vw, 2.441rem) * var(--escala-texto));
+
+  /* Área de toque: nunca menor que 48px */
+  --toque: calc(3rem * var(--escala-toque));
+  --toque-folgado: calc(3.5rem * var(--escala-toque));
+
+  --e1: 0.25rem;
+  --e2: 0.5rem;
+  --e3: 0.75rem;
+  --e4: 1rem;
+  --e5: 1.5rem;
+  --e6: 2rem;
+  --e7: 3rem;
+
+  /* Formas: o canto fechado embaixo à esquerda é o bico do balão de fala */
+  --raio-p: 0.625rem;
+  --raio-m: 1.125rem;
+  --raio-g: 1.75rem;
+  --raio-balao: 1.75rem 1.75rem 1.75rem 0.375rem;
+  --raio-total: 999px;
+  --linha: 2px;
+  --linha-forte: 3px;
+
+  --curva-saida: cubic-bezier(0.16, 0.84, 0.3, 1);
+  --curva-padrao: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-rapida: 140ms;
+  --dur-media: 240ms;
+  --dur-eco: 960ms;
+
+  --seguro-topo: env(safe-area-inset-top, 0px);
+  --seguro-base: env(safe-area-inset-bottom, 0px);
+  --seguro-esq: env(safe-area-inset-left, 0px);
+  --seguro-dir: env(safe-area-inset-right, 0px);
+
+  --largura-max: 40rem;
+}
+
+/* Tema claro: papel bege, tinta verde */
+:root,
+[data-tema='claro'] {
+  color-scheme: light;
+  --cor-fundo: #eae4d7;
+  --cor-papel: #f6f2e9;
+  --cor-papel-2: #ded7c6;
+  --cor-tinta: #15402a;
+  --cor-tinta-suave: #40684c;
+  --cor-linha: #b9c4b3;
+  --cor-linha-forte: #40684c;
+
+  /* Os três tons do quadro: os quadrados do símbolo */
+  --cor-quadro-1: #15402a;
+  --cor-sobre-quadro-1: #f6f2e9;
+  --cor-quadro-2: #40684c;
+  --cor-sobre-quadro-2: #f6f2e9;
+  --cor-quadro-3: #86a28a;
+  --cor-sobre-quadro-3: #0f2a1c;
+
+  --cor-voz: #d4f25a;
+  --cor-sobre-voz: #15402a;
+  --cor-foco: #d4f25a;
+  --cor-foco-anel: #15402a;
+  --cor-perigo: #8a2b1a;
+  --cor-veu: rgb(21 64 42 / 0.45);
+
+  --cor-eco-1: #40684c;
+  --cor-eco-2: #86a28a;
+
+  --logo-1: #15402a;
+  --logo-2: #40684c;
+  --logo-3: #86a28a;
+}
+
+/* Tema escuro: verde da marca no fundo, nunca preto */
+[data-tema='escuro'] {
+  color-scheme: dark;
+  --cor-fundo: #0f2a1c;
+  --cor-papel: #173a28;
+  --cor-papel-2: #0a1f14;
+  --cor-tinta: #eae4d7;
+  --cor-tinta-suave: #b5c9b8;
+  --cor-linha: #2f5a40;
+  --cor-linha-forte: #86a28a;
+
+  --cor-quadro-1: #d6e9d8;
+  --cor-sobre-quadro-1: #0f2a1c;
+  --cor-quadro-2: #8dbf9b;
+  --cor-sobre-quadro-2: #0f2a1c;
+  --cor-quadro-3: #5c8c6b;
+  --cor-sobre-quadro-3: #04110a;
+
+  --cor-voz: #d4f25a;
+  --cor-sobre-voz: #15402a;
+  --cor-foco: #d4f25a;
+  --cor-foco-anel: #0f2a1c;
+  --cor-perigo: #ffb4a2;
+  --cor-veu: rgb(4 17 10 / 0.6);
+
+  --cor-eco-1: #8dbf9b;
+  --cor-eco-2: #5c8c6b;
+
+  /* Mapeamento do próprio pacote de marca (ecoa-simbolo-escuro.svg) */
+  --logo-1: #d6e9d8;
+  --logo-2: #8dbf9b;
+  --logo-3: #5c8c6b;
+}
+
+/* Alto contraste: preto e branco puros, contornos grossos */
+[data-tema='contraste'] {
+  color-scheme: dark;
+  --cor-fundo: #000;
+  --cor-papel: #000;
+  --cor-papel-2: #000;
+  --cor-tinta: #fff;
+  --cor-tinta-suave: #fff;
+  --cor-linha: #fff;
+  --cor-linha-forte: #fff;
+
+  --cor-quadro-1: #fff;
+  --cor-sobre-quadro-1: #000;
+  --cor-quadro-2: #fff;
+  --cor-sobre-quadro-2: #000;
+  --cor-quadro-3: #fff;
+  --cor-sobre-quadro-3: #000;
+
+  --cor-voz: #d4f25a;
+  --cor-sobre-voz: #000;
+  --cor-foco: #d4f25a;
+  --cor-foco-anel: #000;
+  --cor-perigo: #ff8a80;
+  --cor-veu: rgb(0 0 0 / 0.8);
+
+  --cor-eco-1: #fff;
+  --cor-eco-2: #fff;
+
+  --logo-1: #fff;
+  --logo-2: #fff;
+  --logo-3: #fff;
+
+  --linha: 3px;
+  --linha-forte: 4px;
+}
