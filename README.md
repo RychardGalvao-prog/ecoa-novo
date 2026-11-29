@@ -174,7 +174,7 @@ Os módulos vêm todos em paralelo, por `modulepreload`. O service worker só co
 - **"Falar sem essa parte" numa frase de uma oração só.** "Minha matrícula é {matricula}." vira "Minha matrícula é." Com mais de uma oração, a oração da variável sai inteira.
 - **Arrastar foi testado com mouse e toque emulados.** O dedo de verdade, sobretudo em listas longas que rolam, precisa de teste em aparelho.
 - **Fotos não têm recorte.** A foto entra inteira, reduzida, e o cartão mostra o centro dela.
-- **Conversa em telas baixas.** Em 360x740 retrato, a metade do atendente passa uns 60px do espaço e o "Digitar" fica parcialmente escondido, alcançável rolando. Em paisagem as metades ficam lado a lado e tudo cabe.
+- **Conversa em telas baixas.** O campo de escrever fica sempre visível, preso ao pé da tela. Em 360x740 retrato, o "Digitar" do atendente fica parcialmente escondido e as frases fixadas ficam abaixo da dobra: as duas coisas se alcançam rolando a própria metade. Em paisagem, as metades ficam lado a lado.
 - **Repetição da emergência no iPhone.** Ela fala de novo sem um toque novo. O Safari costuma permitir depois da primeira fala, mas isso precisa de teste em aparelho.
 - **Reconhecimento de voz** depende do navegador e de internet. No Chrome ele usa um servidor do Google. Por isso vem desligado e avisa.
 - **Pacotes por QR** só abrem com leitura de câmera dentro do app onde há `BarcodeDetector`, como no Chrome do Android. No iPhone, a câmera do sistema lê o QR e abre o link.
