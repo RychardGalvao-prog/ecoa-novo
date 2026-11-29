@@ -4,13 +4,42 @@ Prancha digital de comunicação com voz para estudantes da UFMA com barreiras n
 
 HTML, CSS e JavaScript puros, sem build e sem dependências. Funciona offline depois do primeiro acesso.
 
+O que o app faz:
+
+- **Frases prontas por contexto:** secretaria, biblioteca, RU, social e emergência. Há também respostas rápidas na doca, frase de abertura e cartão de apresentação.
+- **Frases com lacuna**, como "Onde fica ___?": dois toques e a frase completa é falada.
+- **Escrever qualquer frase**, com histórico.
+- **Palco** com a frase em tela cheia e **Mostrar ao atendente**, com a frase virada 180°. Nos dois, a palavra falada acende.
+- **Conversa de duas vias** no balcão: o atendente responde tocando ou digitando.
+- **Atalho de emergência** em todas as telas, com ficha que fica só no aparelho e ligações sempre confirmadas.
+- **Perfis, variáveis**, como {nome} e {matrícula}, **cartões com cor, ícone e foto**, quatro estilos de exibição e mão dominante.
+- **Pacotes de frases** por QR, link ou arquivo, sem passar por servidor.
+- **Três temas e cor de destaque**, com contraste AAA no texto das frases. Há também ajuste de texto e de botões, voz por perfil, vibração e som.
+
 ## Como rodar
 
 ```
 node servidor.mjs 8000
 ```
 
-Abra http://localhost:8000 no navegador. Para testar no celular, use o IP do computador na mesma rede. A voz e a instalação como app exigem HTTPS fora do localhost.
+Abra http://localhost:8000 no navegador. O servidor aplica os mesmos cabeçalhos de produção do [vercel.json](vercel.json), inclusive o CSP, e comprime com gzip. Para testar no celular, use o IP do computador na mesma rede. A voz, a câmera e a instalação como app exigem HTTPS fora do localhost.
+
+## Como publicar (Vercel)
+
+O projeto é um site estático, sem build. O [vercel.json](vercel.json) já define:
+
+- **CSP sem script inline**, Permissions-Policy (só câmera e microfone, e só no próprio site) e nosniff.
+- **Service worker:** `sw.js` sem cache HTTP e com `Service-Worker-Allowed: /`.
+- **Manifest** com `Content-Type: application/manifest+json`.
+
+O [.vercelignore](.vercelignore) deixa fora ferramentas, testes e documentação.
+
+```
+npx vercel           # primeira vez: cria o projeto e publica uma prévia
+npx vercel --prod    # publica em produção
+```
+
+Depois de publicar, siga a lista [docs/teste-em-aparelho.md](docs/teste-em-aparelho.md) no iPhone e no Android.
 
 ## Como testar offline
 
@@ -27,7 +56,12 @@ O service worker usa cache primeiro. Durante o desenvolvimento, toda mudança pr
 node ferramentas/verificar-cache.mjs      # todo arquivo do app está no cache do service worker
 node ferramentas/verificar-contraste.mjs  # pares de cor dos três temas contra o WCAG
 node ferramentas/gerar-sprite.mjs         # refaz assets/icones/sprite.svg depois de adicionar um ícone
-node ferramentas/testar-migracao.mjs      # dados e backup reais da Fase 1 abrem sem perda no esquema atual
+node ferramentas/testar-migracao.mjs      # dados e backups reais das Fases 1 e 2 abrem sem perda no esquema atual
+node ferramentas/testar-variaveis.mjs     # variáveis e "Falar sem essa parte"
+node ferramentas/testar-lacunas.mjs       # frases com lacuna e convivência com variáveis
+node ferramentas/testar-pacotes.mjs       # pacotes: ida e volta pelo link, privacidade, links hostis
+node ferramentas/testar-qr.mjs            # QR: decodificador próprio confere Reed-Solomon e texto, versões 1 a 40
+node ferramentas/medir-peso.mjs           # peso do primeiro acesso, bruto e com gzip
 ```
 
 A página [testes/eco.html](testes/eco.html) mostra as três variações do eco lado a lado. Ela também simula o modo sem movimento.
@@ -35,18 +69,20 @@ A página [testes/eco.html](testes/eco.html) mostra as três variações do eco 
 ## Estrutura
 
 ```
-index.html  manifest.webmanifest  sw.js  servidor.mjs
+index.html  manifest.webmanifest  sw.js  vercel.json  .vercelignore  servidor.mjs
 assets/brand/    marca oficial (não editar)
 assets/fontes/   Atkinson Hyperlegible Next e Bricolage Grotesque, woff2, licença OFL
 assets/icones/   Phosphor Regular (MIT), só os usados, e o sprite gerado
 css/             tokens, base, componentes, telas, animacoes
-js/              app, estado, armazenamento, migracoes, voz, palco, ajuste-texto,
-                 cor, marca, animacoes, interface, frases-padrao,
-                 variaveis, fotos, retorno, organizar
-js/telas/        frases, dialogos, escrever, ajustes, onboarding, perfis
-ferramentas/     scripts de checagem (não vão para o app)
-testes/          página do eco e dados reais da Fase 1 para o teste de migração
-docs/capturas/   capturas da Fase 1; fase-2/ com as da Fase 2
+js/              app (rotas e ligações), estado (regras de negócio), armazenamento, migracoes,
+                 voz, palco, ajuste-texto, destaque (palavra falada), cor, marca, animacoes,
+                 interface, frases-padrao, variaveis, lacunas, fotos, retorno, organizar,
+                 pacotes, qr (codificador próprio), emergencia-dados, tema-inicial
+js/telas/        frases, dialogos, escrever, ajustes, onboarding, perfis,
+                 atendente, emergencia, conversa, pacotes
+ferramentas/     testes e checagens (não vão para o app)
+testes/          página do eco e dados reais das Fases 1 e 2 para o teste de migração
+docs/            capturas de cada fase, planos e a lista de teste em aparelho
 ```
 
 ## Decisões da Fase 1
@@ -83,20 +119,63 @@ As doze decisões do plano foram aprovadas com as recomendações. Resumo do que
 - O backup exportado inclui as fotos em base64. Importar um backup da Fase 1 funciona.
 - O teste de migração usa um localStorage e um backup gerados pela própria Fase 1, em [testes/dados](testes/dados).
 
-## Preparado para a Fase 3
+## Decisões da Fase 3
 
-- O banco de respostas e as variáveis já aceitam itens criados pela pessoa, o que serve para frases com lacuna.
-- O Palco aceita conteúdo estruturado (nome, curso, texto), pronto para o modo "mostrar ao atendente".
-- Perfis guardam voz própria, o que serve para atalhos de emergência com voz mais lenta.
+As onze decisões do plano foram aprovadas com as recomendações, e o plano está em [docs/planos/fase-3.md](docs/planos/fase-3.md).
+
+- **Lacunas:** a lacuna entra no texto como `{?lugares}`, e o "?" a separa das variáveis. No cartão, ela aparece como um traço tracejado. Ao tocar, as opções vêm em cartões grandes, mais "Digitar outra". A opção digitada pode ser guardada na lista. As listas Lugares, Pessoas e No RU são editáveis nos Ajustes.
+- **Mostrar ao atendente:** a área grande fica virada 180°, com a frase e a linha de apoio "Pode falar normalmente, eu entendo...", que é editável. A faixa do usuário fica embaixo, na posição normal, e vem primeiro na ordem de leitura. O modo abre pelo Palco ("Virar") e pela folha de ações de qualquer frase.
+- **Emergência:** sirene no cabeçalho, no Palco, no atendente e na conversa.
+  - Toque pede confirmação. Segurar 1 segundo abre direto, com um círculo que enche.
+  - A tela fica sempre em alto contraste. A fala sai em velocidade 0,9 e volume máximo, e repete a cada 6 segundos quando a opção está ligada.
+  - As ligações para 192, 193, 190 e o contato de confiança sempre passam por uma confirmação.
+  - A ficha fica em `ecoa:emergencia`, fora dos dados. Nunca vai em pacotes e só entra no backup se a pessoa marcar.
+- **Conversa:** a metade de cima é do atendente, virada, e a de baixo é do usuário, com o histórico para reler.
+  - O que o usuário toca é falado. O que o atendente toca aparece escrito.
+  - O "Digitar" do atendente abre um painel na posição normal, porque o teclado do celular não vira.
+  - O microfone vem desligado e só aparece onde há reconhecimento de voz. Ele avisa que precisa de internet. Ao encerrar, o app oferece guardar as frases da pessoa no histórico.
+- **Pacotes:**
+  - Levam só frases, contextos e listas de lacuna. Nunca levam fotos, valores de variáveis, ficha ou histórico.
+  - O JSON é compactado com `deflate-raw` e vai em base64url no fragmento `#pacote=`, que não chega ao servidor.
+  - O QR é gerado por [js/qr.js](js/qr.js), escrito do zero. Ele foi validado com um decodificador próprio e, fora do projeto, com o leitor jsQR.
+  - Links acima de 1.200 caracteres viram arquivo. Na importação, Adicionar não repete frases, e Substituir troca só os contextos do pacote e diz quantas frases saem.
+- **Destaque da palavra:** usa o evento `boundary`. Se a primeira fala de uma voz termina sozinha sem nenhum evento de palavra, o destaque desliga para aquela voz e isso fica lembrado. O tempo nunca é estimado. Interromper a fala não conta como falha.
+- **Pendências da Fase 2 resolvidas:**
+  - "Falar sem essa parte" agora tira a oração inteira.
+  - Em paisagem, a pílula de perfil e o Conversar vão para a fileira dos contextos.
+  - O arrastar ganhou teste com toque emulado.
+
+### Dados: esquema versão 3
+
+- Entram `listas` (lacunas), `respostasAtendente`, `frasesEmergencia` e, nos ajustes, `linhaApoio`, `emergenciaRepetir` e `reconhecimentoVoz`. As três frases com lacuna entram para quem já usava o app.
+- Toda leitura valida cada campo: ícones, cores, escalas e listas vindas de backups ou pacotes de terceiros são conferidos.
+- O teste de migração cobre o localStorage e o backup reais das Fases 1 e 2.
+
+### Peso e desempenho
+
+Medido com [ferramentas/medir-peso.mjs](ferramentas/medir-peso.mjs) e no Edge com CPU 4x mais lenta:
+
+| | |
+|---|---|
+| Primeiro acesso (52 arquivos) | 597 KB brutos, 276 KB com gzip |
+| Primeira pintura, 3G lento | 5,3 a 6,7 s |
+| Primeira pintura, 3G rápido | 2,5 s |
+| Visitas seguintes, do cache | 0,5 a 1,3 s, sem baixar nada |
+
+Os módulos vêm todos em paralelo, por `modulepreload`. O service worker só começa a baixar o app depois do `load`.
 
 ## Limitações conhecidas
 
-- **Testado só em Chromium.** As verificações rodaram no Edge com emulação de celular, via playwright-core. O Playwright MCP foi registrado em `.mcp.json`, mas só fica disponível depois de reiniciar a sessão do Claude Code. Safari no iPhone, Chrome no Android e Firefox ainda precisam de teste em aparelho real.
+- **Testado só em Chromium.** As verificações rodaram no Edge com emulação de celular, via playwright-core e Playwright MCP. Safari no iPhone, Chrome no Android e Firefox ainda precisam de teste em aparelho real: siga [docs/teste-em-aparelho.md](docs/teste-em-aparelho.md).
 - **A voz não foi ouvida nos testes automáticos.** O fluxo de fala foi verificado pelos eventos e pelo estado da interface. O som real depende das vozes instaladas no sistema.
 - **Instalação como app não foi testada em aparelho.** O manifest e os ícones estão completos.
 - **Fontes no subconjunto latino padrão.** Sem Python na máquina não houve fonttools. Usei o recorte latino já pronto, que cobre todos os acentos do português.
 - **Vibração e som não foram sentidos nem ouvidos.** O teste confirmou que a vibração é chamada e que o som não gera erro. O modo silencioso do iPhone só é respeitado no Safari 17 ou mais novo, que tem `navigator.audioSession`.
-- **"Falar sem essa parte" pode deixar a frase truncada.** "Meu nome é {nome}, estudo Letras." vira "Meu nome é, estudo Letras." O app arruma espaços e pontuação, mas não reescreve a frase.
-- **Arrastar foi testado com mouse emulado.** O toque real com o dedo, sobretudo em listas longas que rolam, precisa de teste em aparelho.
+- **"Falar sem essa parte" numa frase de uma oração só.** "Minha matrícula é {matricula}." vira "Minha matrícula é." Com mais de uma oração, a oração da variável sai inteira.
+- **Arrastar foi testado com mouse e toque emulados.** O dedo de verdade, sobretudo em listas longas que rolam, precisa de teste em aparelho.
 - **Fotos não têm recorte.** A foto entra inteira, reduzida, e o cartão mostra o centro dela.
-- **Paisagem:** a pílula de perfil ocupa uma linha própria, o que tira um pouco de altura das frases em telas baixas.
+- **Conversa em telas baixas.** Em 360x740, a metade do atendente é mais alta que o espaço e o "Digitar" fica abaixo, alcançável rolando.
+- **Repetição da emergência no iPhone.** Ela fala de novo sem um toque novo. O Safari costuma permitir depois da primeira fala, mas isso precisa de teste em aparelho.
+- **Reconhecimento de voz** depende do navegador e de internet. No Chrome ele usa um servidor do Google. Por isso vem desligado e avisa.
+- **Pacotes por QR** só abrem com leitura de câmera dentro do app onde há `BarcodeDetector`, como no Chrome do Android. No iPhone, a câmera do sistema lê o QR e abre o link.
+- **QR só no modo byte.** Links de pacote funcionam bem assim, porque o base64url tem minúsculas. Textos só com números ficariam num QR maior que o mínimo possível.

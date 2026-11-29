@@ -1,9 +1,18 @@
 // Organizar: arrastar pela alça para reordenar, com animação FLIP (só transform).
 // A alternativa acessível (botões Mover para cima e para baixo) fica na tela de frases.
+//
+// Detalhes que importam no celular:
+//   - Os eventos de mover e soltar são ouvidos na JANELA, filtrados pelo pointerId. Reordenar
+//     move o item no DOM, e isso faz o navegador soltar a captura do ponteiro; ouvindo só na
+//     alça, o "soltar" se perdia e o arrasto ficava preso.
+//   - Um laço por quadro (requestAnimationFrame) rola a lista enquanto o dedo fica parado perto
+//     da borda, e reposiciona o item a cada quadro, então dá para levar uma frase do fim ao topo.
 
 import { semMovimento } from './animacoes.js';
 
 const CURVA = 'cubic-bezier(0.16, 0.84, 0.3, 1)';
+const BORDA_ROLAGEM = 56; // px perto da borda que fazem a lista rolar
+const VELOCIDADE_ROLAGEM = 9; // px por quadro
 
 /** Anima de onde cada item estava para onde está agora. */
 function flip(itens, antes) {
@@ -28,7 +37,7 @@ export function ligarArrastar(lista, { aoSoltar, rolagem }) {
     const item = alca.closest('li[data-id]');
     if (!item) return;
     e.preventDefault();
-    alca.setPointerCapture(e.pointerId);
+    const ponteiro = e.pointerId;
 
     const inicioY = e.clientY;
     const inicioRolagem = rolagem.scrollTop;
@@ -36,6 +45,7 @@ export function ligarArrastar(lista, { aoSoltar, rolagem }) {
     const ordemOriginal = [...lista.children].map((li) => li.dataset.id).join();
     let ultimoY = e.clientY;
     let quadro = 0;
+    let ativo = true;
     item.classList.add('arrastando');
 
     const posicionar = () => {
@@ -44,46 +54,56 @@ export function ligarArrastar(lista, { aoSoltar, rolagem }) {
     };
 
     const reordenarSePreciso = () => {
-      const irmaos = [...lista.children].filter((li) => li !== item);
-      const anterior = item.previousElementSibling;
-      const seguinte = item.nextElementSibling;
-      let alvo = null;
-      let antesDele = true;
-      if (anterior) {
-        const r = anterior.getBoundingClientRect();
-        if (ultimoY < r.top + r.height / 2) alvo = anterior;
-      }
-      if (!alvo && seguinte) {
-        const r = seguinte.getBoundingClientRect();
-        if (ultimoY > r.top + r.height / 2) {
-          alvo = seguinte;
-          antesDele = false;
+      // Pode precisar de várias trocas num quadro (dedo rápido ou lista rolando)
+      for (let i = 0; i < lista.children.length; i++) {
+        const anterior = item.previousElementSibling;
+        const seguinte = item.nextElementSibling;
+        let alvo = null;
+        let antesDele = true;
+        if (anterior) {
+          const r = anterior.getBoundingClientRect();
+          if (ultimoY < r.top + r.height / 2) alvo = anterior;
         }
+        if (!alvo && seguinte) {
+          const r = seguinte.getBoundingClientRect();
+          if (ultimoY > r.top + r.height / 2) {
+            alvo = seguinte;
+            antesDele = false;
+          }
+        }
+        if (!alvo) return;
+        const irmaos = [...lista.children].filter((li) => li !== item);
+        const antes = new Map(irmaos.map((li) => [li, li.getBoundingClientRect().top]));
+        lista.insertBefore(item, antesDele ? alvo : alvo.nextElementSibling);
+        flip(irmaos, antes);
+        posicionar();
       }
-      if (!alvo) return;
-      const antes = new Map(irmaos.map((li) => [li, li.getBoundingClientRect().top]));
-      if (antesDele) lista.insertBefore(item, alvo);
-      else lista.insertBefore(item, alvo.nextElementSibling);
-      flip(irmaos, antes);
     };
+
+    // Laço por quadro: rola perto das bordas e reposiciona, mesmo com o dedo parado
+    const laco = () => {
+      if (!ativo) return;
+      const area = rolagem.getBoundingClientRect();
+      if (ultimoY < area.top + BORDA_ROLAGEM) rolagem.scrollTop -= VELOCIDADE_ROLAGEM;
+      else if (ultimoY > area.bottom - BORDA_ROLAGEM) rolagem.scrollTop += VELOCIDADE_ROLAGEM;
+      reordenarSePreciso();
+      posicionar();
+      quadro = requestAnimationFrame(laco);
+    };
+    quadro = requestAnimationFrame(laco);
 
     const aoMover = (ev) => {
+      if (ev.pointerId !== ponteiro) return;
+      ev.preventDefault();
       ultimoY = ev.clientY;
-      // Rola a lista quando o dedo chega perto das bordas
-      const area = rolagem.getBoundingClientRect();
-      if (ultimoY < area.top + 56) rolagem.scrollTop -= 10;
-      else if (ultimoY > area.bottom - 56) rolagem.scrollTop += 10;
-      cancelAnimationFrame(quadro);
-      quadro = requestAnimationFrame(() => {
-        reordenarSePreciso();
-        posicionar();
-      });
     };
 
-    const aoSoltarDedo = () => {
-      alca.removeEventListener('pointermove', aoMover);
-      alca.removeEventListener('pointerup', aoSoltarDedo);
-      alca.removeEventListener('pointercancel', aoSoltarDedo);
+    const aoSoltarDedo = (ev) => {
+      if (ev.pointerId !== ponteiro) return;
+      ativo = false;
+      window.removeEventListener('pointermove', aoMover);
+      window.removeEventListener('pointerup', aoSoltarDedo);
+      window.removeEventListener('pointercancel', aoSoltarDedo);
       cancelAnimationFrame(quadro);
       const deslocamento = item.style.transform;
       item.style.transform = '';
@@ -95,8 +115,8 @@ export function ligarArrastar(lista, { aoSoltar, rolagem }) {
       if (ids.join() !== ordemOriginal) aoSoltar(ids);
     };
 
-    alca.addEventListener('pointermove', aoMover);
-    alca.addEventListener('pointerup', aoSoltarDedo);
-    alca.addEventListener('pointercancel', aoSoltarDedo);
+    window.addEventListener('pointermove', aoMover, { passive: false });
+    window.addEventListener('pointerup', aoSoltarDedo);
+    window.addEventListener('pointercancel', aoSoltarDedo);
   });
 }
