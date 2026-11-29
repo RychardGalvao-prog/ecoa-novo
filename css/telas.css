@@ -2302,3 +2302,115 @@ p.alerta {
   border-radius: var(--raio-m);
   background: #000;
 }
+
+/* ===== Fase 3: correções da auditoria de acessibilidade ===== */
+
+/* Editor e folhas: o rodapé fixo (Cancelar/Salvar) não pode cobrir o campo que recebe foco */
+.folha {
+  scroll-padding-bottom: calc(var(--toque-folgado) + var(--e6));
+}
+
+/* Tons do cartão: com texto grande, as amostras quebram em duas linhas em vez de sair da tela */
+.escolha-tom {
+  grid-template-columns: repeat(auto-fill, minmax(calc(3.75rem * var(--escala-texto)), 1fr));
+}
+
+/* Palco: com texto grande, a barra quebra linha em vez de empurrar o Fechar para fora */
+.palco-barra {
+  flex-wrap: wrap;
+  row-gap: var(--e1);
+}
+
+/* Emergência: nada sai da tela com texto Grande ou Enorme */
+.em-miolo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.em-topo h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.em-topo {
+  flex-wrap: wrap;
+}
+
+.em-frase,
+.em-ligar span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Conversa: a metade do usuário rola (zoom de 200%, paisagem); frases a 20px como no resto do app */
+.cv-usuario {
+  overflow-y: auto;
+}
+
+.cv-respostas .resposta {
+  font-size: var(--t-frase);
+}
+
+@media (max-width: 26rem) {
+  .cv-respostas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Fixadas na conversa: a frase aparece inteira (até duas linhas), nunca cortada com reticências */
+.cv-fixadas {
+  scroll-padding-inline: var(--e4);
+  align-items: stretch;
+  /* Rolando na coluna do usuário, o trilho não pode encolher até sumir */
+  flex-shrink: 0;
+}
+
+.cv-fixadas .chip {
+  /* Largo o bastante para nenhuma frase passar de duas linhas */
+  max-width: min(18rem, 85%);
+  white-space: normal;
+  text-overflow: clip;
+  font-size: var(--t-frase);
+  line-height: 1.15;
+  padding-block: var(--e1);
+  text-align: left;
+  height: auto;
+  overflow: visible;
+}
+
+/* O campo de escrever fica preso ao pé da metade do usuário: com texto grande e tela baixa,
+   o que rola por baixo dele são as fixadas, e o campo nunca sai da vista */
+.cv-escrever {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--e1) calc(var(--e1) + var(--seguro-base));
+  background: var(--cor-fundo);
+  z-index: 1;
+}
+
+/* Paisagem baixa: as duas metades lado a lado, cada uma rolando, em vez de empilhadas */
+@media (orientation: landscape) and (max-height: 560px) {
+  .conversa {
+    flex-direction: row;
+  }
+
+  .cv-atendente,
+  .cv-usuario {
+    flex: 1 1 50%;
+    height: 100%;
+  }
+
+  .cv-atendente {
+    border-top: 0;
+    border-left: var(--linha-forte) solid var(--cor-linha-forte);
+  }
+
+  /* Cada metade tem só meia largura: quatro respostas a 20px não cabem numa fileira */
+  .cv-respostas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* O campo de escrever não pode sair da tela; o histórico encolhe (a última resposta segue no alto) */
+  .cv-historico {
+    min-height: 0;
+  }
+}

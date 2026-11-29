@@ -144,6 +144,15 @@ export function iniciarFrases(g) {
     campo.value = '';
   });
 
+  // Esc sai do modo Organizar, como fecha as outras telas do app
+  vista.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !organizando || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    organizando = false;
+    renderizarPainel();
+    vista.querySelector('.botao-exibicao')?.focus();
+  });
+
   // Teclado nas abas: setas, Home e End
   vista.addEventListener('keydown', (e) => {
     const aba = e.target.closest('[role="tab"]');
@@ -283,8 +292,28 @@ function cartaoFrase(frase, { destaque = false, larga = false, comIconeDoContext
 }
 
 /** Grade de cartões; data-estilo escolhe o layout no CSS. */
+/**
+ * Na grade de duas colunas, cada cartão estreito é seguido do próximo estreito (como o CSS
+ * "dense" faria). Fazendo isso no DOM, e não no CSS, a ordem do Tab e do leitor de tela
+ * é a mesma ordem que a pessoa vê.
+ */
+function emPares(itens) {
+  const fila = [...itens];
+  const saida = [];
+  // "Nova frase" não entra nos pares: fica sempre no fim da grade
+  const estreito = (li) => !li.classList.contains('item--larga') && !li.querySelector('.cartao-nova');
+  while (fila.length) {
+    const atual = fila.shift();
+    saida.push(atual);
+    if (!estreito(atual)) continue;
+    const par = fila.findIndex(estreito);
+    if (par >= 0) saida.push(fila.splice(par, 1)[0]);
+  }
+  return saida;
+}
+
 function grade(itens, rotulo, estilo) {
-  return el('ul', { class: 'grade-frases', 'data-estilo': estilo, 'aria-label': rotulo }, itens);
+  return el('ul', { class: 'grade-frases', 'data-estilo': estilo, 'aria-label': rotulo }, estilo === 'grade' ? emPares(itens) : itens);
 }
 
 function botaoNova() {
@@ -544,7 +573,8 @@ function blocoInicial() {
       { class: 'abertura-bloco' },
       el(
         'button',
-        { class: 'apresentacao falavel afundavel', type: 'button', dataset: { falar: 'inicial' }, 'aria-label': a.falado },
+        // Sem aria-label: o nome acessível é o texto visível (quem usa controle por voz fala o que vê)
+        { class: 'apresentacao falavel afundavel', type: 'button', dataset: { falar: 'inicial' } },
         a.nome ? el('span', { class: 'apresentacao-nome' }, a.nome) : null,
         a.curso ? el('span', { class: 'apresentacao-curso' }, icone('student'), a.curso) : null,
         el('span', { class: 'apresentacao-texto' }, a.texto),

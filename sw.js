@@ -5,7 +5,7 @@
 // REGRA: todo arquivo novo entra em ARQUIVOS, e qualquer mudança no app sobe VERSAO.
 // Conferir com: node ferramentas/verificar-cache.mjs
 
-const VERSAO = 'ecoa-v3';
+const VERSAO = 'ecoa-v4';
 
 const ARQUIVOS = [
   './',

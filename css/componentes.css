@@ -80,7 +80,8 @@
 .grade-frases {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-flow: row dense;
+  /* Sem "dense": a ordem visual tem de seguir a ordem do Tab (frases.js já junta os cartões estreitos em pares) */
+  grid-auto-flow: row;
   gap: var(--e2);
 }
 

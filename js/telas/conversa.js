@@ -251,7 +251,8 @@ function desenhar() {
       ),
       el('p', { class: 'cv-rotulo' }, 'Atendente respondeu:'),
       el('p', { class: 'cv-resposta', tabindex: '-1', 'aria-live': 'off' }),
-      el('ul', { class: 'cv-historico', 'aria-label': 'Histórico da conversa' }),
+      // tabindex: a lista rola sozinha, e quem usa teclado precisa conseguir focá-la para rolar
+      el('ul', { class: 'cv-historico', 'aria-label': 'Histórico da conversa', tabindex: '0' }),
       el(
         'div',
         { class: 'cv-respostas', role: 'group', 'aria-label': 'Suas respostas' },
@@ -259,10 +260,24 @@ function desenhar() {
           el('button', { class: 'resposta falavel afundavel', type: 'button', onclick: (e) => usuarioFala(r.texto, e.currentTarget) }, r.rotulo),
         ),
       ),
+      el(
+        'div',
+        { class: 'cv-escrever' },
+        el('label', { class: 'visualmente-oculto', for: 'cv-escrever' }, 'Escrever para falar'),
+        campoUsuario,
+        el('button', { class: 'botao botao--principal falavel', type: 'button', onclick: (e) => falarEscrito(e.currentTarget) }, icone('speaker-high'), 'Falar'),
+      ),
+      // As fixadas vêm por último: em tela baixa, quem sai da vista é o trilho (alcançável rolando), nunca o campo
       fixadas.length
         ? el(
             'div',
-            { class: 'cv-fixadas', role: 'group', 'aria-label': 'Frases fixadas' },
+            {
+              class: 'cv-fixadas',
+              role: 'group',
+              'aria-label': 'Frases fixadas',
+              // O chip focado pelo Tab entra inteiro na vista do trilho
+              onfocusin: (e) => e.target.scrollIntoView({ inline: 'nearest', block: 'nearest' }),
+            },
             fixadas.map((f) =>
               el(
                 'button',
@@ -280,13 +295,6 @@ function desenhar() {
             ),
           )
         : null,
-      el(
-        'div',
-        { class: 'cv-escrever' },
-        el('label', { class: 'visualmente-oculto', for: 'cv-escrever' }, 'Escrever para falar'),
-        campoUsuario,
-        el('button', { class: 'botao botao--principal falavel', type: 'button', onclick: (e) => falarEscrito(e.currentTarget) }, icone('speaker-high'), 'Falar'),
-      ),
     ),
     // Parte do atendente, virada 180°
     el(

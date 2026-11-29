@@ -84,7 +84,23 @@ export function mostrarFaixa(conteudo, { tipo = 'aviso', duracao = 0 } = {}) {
       { duration: 200, easing: 'cubic-bezier(0.16, 0.84, 0.3, 1)' },
     );
   }
-  if (duracao) temporizadorFaixa = setTimeout(() => limparFaixa(tipo), duracao);
+  if (duracao) {
+    // O tempo pausa enquanto o foco ou o dedo/ponteiro estiver na faixa (WCAG 2.2.1):
+    // quem chega no Desfazer pelo teclado ou pelo leitor de tela não perde o botão no caminho
+    const contar = () => {
+      clearTimeout(temporizadorFaixa);
+      temporizadorFaixa = setTimeout(() => {
+        if (faixa.contains(document.activeElement) || faixa.matches(':hover')) return;
+        limparFaixa(tipo);
+      }, duracao);
+    };
+    const pausar = () => clearTimeout(temporizadorFaixa);
+    conteudo.addEventListener('focusin', pausar);
+    conteudo.addEventListener('pointerenter', pausar);
+    conteudo.addEventListener('focusout', (e) => !conteudo.contains(e.relatedTarget) && contar());
+    conteudo.addEventListener('pointerleave', contar);
+    contar();
+  }
   avisarMudancaDaFaixa();
   return true;
 }
@@ -103,7 +119,8 @@ export function limparFaixa(tipo) {
 }
 
 /* Aviso curto com ação opcional (ex.: Desfazer) */
-export function avisar(texto, { acao, aoAcionar, duracao = 6000 } = {}) {
+/** focarAcao: leva o foco para o botão da ação (ex.: Desfazer logo depois de remover). */
+export function avisar(texto, { acao, aoAcionar, duracao = 6000, focarAcao = false } = {}) {
   const conteudo = el('div', { class: 'aviso' }, el('p', { class: 'aviso-texto' }, texto));
   if (acao) {
     conteudo.append(
@@ -122,6 +139,7 @@ export function avisar(texto, { acao, aoAcionar, duracao = 6000 } = {}) {
     );
   }
   mostrarFaixa(conteudo, { tipo: 'aviso', duracao });
+  if (acao && focarAcao) conteudo.querySelector('button')?.focus({ preventScroll: true });
   // Leitor de tela: o aviso vai para a região viva, que fica fora da faixa
   const regiao = document.querySelector('#anuncio-aviso');
   if (regiao) {

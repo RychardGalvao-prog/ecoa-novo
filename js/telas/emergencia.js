@@ -246,7 +246,7 @@ function mostrarFicha() {
         el('button', { class: 'botao em-sair', type: 'button', onclick: desenhar }, icone('arrow-left'), 'Voltar'),
         el('button', { class: 'botao em-sair', type: 'button', onclick: editarFicha }, icone('pencil-simple'), 'Editar'),
       ),
-      el('div', { class: 'em-ficha-virada', 'aria-label': 'Ficha, virada para quem está ajudando' }, el('p', { class: 'em-ficha-titulo' }, 'Ficha de emergência'), linhas),
+      el('div', { class: 'em-ficha-virada', role: 'region', 'aria-label': 'Ficha, virada para quem está ajudando' }, el('p', { class: 'em-ficha-titulo' }, 'Ficha de emergência'), linhas),
     ),
   );
   caixa.querySelector('.em-sair').focus();

@@ -101,11 +101,16 @@ export function abrirAcoes(alvo) {
 /** Remove a frase e oferece Desfazer na faixa da doca, sem pedir confirmação antes. */
 export function removerComDesfazer(id) {
   const desfazer = estado.removerFrase(id);
+  // O foco vai para o Desfazer (senão cairia no body e o Tab recomeçaria do topo).
+  // Ao desfazer, volta para o cartão da frase restaurada.
   avisar('Frase removida.', {
     acao: 'Desfazer',
+    focarAcao: true,
+    duracao: 8000,
     aoAcionar: () => {
       desfazer();
       avisar('Frase de volta.', { duracao: 2500 });
+      document.querySelector(`[data-falar="${CSS.escape(id)}"]`)?.focus();
     },
   });
 }

@@ -236,8 +236,32 @@ let atendenteTexto = '';
 // true quando o Palco/atendente foi aberto por dentro do app (então Fechar = voltar no histórico)
 let entrouNoPalcoPeloApp = false;
 
+/*
+ * Foco ao fechar Palco, atendente e conversa: essas camadas abrem por rota, e mudar o hash
+ * tira o foco do botão antes de a camada guardá-lo. Então o app guarda o gatilho aqui, antes,
+ * e devolve o foco a ele ao fechar (ou ao cartão equivalente, se a tela foi redesenhada).
+ */
+let gatilhoDaCamada = null;
+
+function guardarGatilho() {
+  const ativo = document.activeElement;
+  if (!ativo || ativo === document.body || ativo.closest('#palco, #atendente, #conversa')) return;
+  gatilhoDaCamada = { elemento: ativo, frase: ativo.closest('[data-falar]')?.dataset.falar ?? null };
+}
+
+function devolverFocoDaCamada() {
+  const g = gatilhoDaCamada;
+  gatilhoDaCamada = null;
+  const alvo =
+    (g?.elemento?.isConnected && g.elemento) ||
+    (g?.frase && document.querySelector(`[data-falar="${CSS.escape(g.frase)}"]`)) ||
+    document.querySelector('#conteudo');
+  alvo.focus({ preventScroll: true });
+}
+
 /** @param {string|{texto:string, apresentacao?:object}} conteudo */
 function mostrarNoPalco(conteudo) {
+  if (!palcoAberto() && !atendenteAberto()) guardarGatilho();
   palcoConteudo = typeof conteudo === 'string' ? { texto: conteudo } : conteudo;
   voz.parar();
   limparFaixa('fala');
@@ -248,6 +272,7 @@ function mostrarNoPalco(conteudo) {
 
 /** Mostra a frase virada 180° para o atendente (rota #atendente, para o Voltar funcionar). */
 function mostrarAoAtendente(texto) {
+  if (!palcoAberto() && !atendenteAberto()) guardarGatilho();
   atendenteTexto = texto;
   voz.parar();
   limparFaixa('fala');
@@ -264,6 +289,7 @@ function mostrarAoAtendente(texto) {
 /** Abre a conversa de duas vias (rota #conversa). frase: começa com ela (vinda do Palco). */
 let conversaFrase = '';
 function irParaConversa(frase = '') {
+  if (!palcoAberto() && !atendenteAberto()) guardarGatilho();
   conversaFrase = frase;
   voz.parar();
   limparFaixa('fala');
@@ -339,9 +365,11 @@ function aplicarRota() {
     abrirAtendente(atendenteTexto, { falarAoAbrir: true });
     return;
   }
+  const haviaCamada = palcoAberto() || atendenteAberto() || conversaAberta();
   if (palcoAberto()) fecharPalco();
   if (atendenteAberto()) fecharAtendente();
   if (conversaAberta()) fecharConversa();
+  if (haviaCamada) devolverFocoDaCamada();
   if (rota === vistaAtual) return;
 
   const anterior = vistaAtual;
@@ -353,8 +381,10 @@ function aplicarRota() {
 
   const titulo = document.querySelector('#titulo-vista');
   const subvista = Boolean(config.titulo);
-  titulo.hidden = !subvista;
-  titulo.textContent = config.titulo ?? '';
+  // No início o título existe só para leitor de tela ("Frases"); nas subvistas ele aparece
+  titulo.hidden = false;
+  titulo.classList.toggle('visualmente-oculto', !subvista);
+  titulo.textContent = config.titulo ?? 'Frases';
   const voltar = document.querySelector('#botao-voltar');
   voltar.hidden = !subvista;
   voltar.setAttribute('href', config.voltar ?? '#inicio');
@@ -502,6 +532,11 @@ document.addEventListener('focusout', () => setTimeout(medirAltura, 50));
 
 /** Logo, ícones do cabeçalho, botões de emergência e a sombra que aparece ao rolar. */
 function montarCabecalho() {
+  // "Pular para o conteúdo" só move o foco: mudar o hash para #conteudo trocaria de tela
+  document.querySelector('.pular-para-conteudo').addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelector('#conteudo').focus();
+  });
   montarLogo(document.querySelector('#logo-cabecalho'), 'assets/brand/svg/ecoa-logo-horizontal.svg');
   // Em telas estreitas o rótulo some (fica o ícone) para caber a sirene; o aria-label continua
   document.querySelector('#link-escrever').replaceChildren(icone('pencil-simple'), el('span', { class: 'rotulo-escrever' }, 'Escrever'));
@@ -546,6 +581,16 @@ function iniciar() {
   aplicarVoz();
   montarCabecalho();
   renderizarRespostas();
+
+  // Esc com o foco perdido no body (o Tab deu a volta no documento): cada camada ouve o
+  // teclado dentro de si, então o Esc é repassado para a camada aberta, a de cima primeiro
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || document.activeElement !== document.body) return;
+    const camada = ['#emergencia', '#palco', '#atendente', '#conversa']
+      .map((s) => document.querySelector(s))
+      .find((c) => c && !c.hidden);
+    camada?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
 
   const ganchos = {
     falar,
