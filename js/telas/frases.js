@@ -684,6 +684,19 @@ function abrirExibicao() {
       icone('arrows-down-up'),
       ehDestaques ? 'Organizar as fixadas' : 'Organizar as frases deste contexto',
     ),
+    ehDestaques
+      ? null
+      : el(
+          'button',
+          {
+            class: 'botao botao--secundario botao--largo',
+            type: 'button',
+            style: 'margin-top: var(--e2)',
+            onclick: () => ganchos.abrirCompartilhar({ contexto: categoriaAtual }),
+          },
+          icone('upload-simple'),
+          'Compartilhar este contexto',
+        ),
     el('form', { method: 'dialog', class: 'folha-rodape' }, el('button', { class: 'botao botao--principal', value: 'ok' }, 'Pronto')),
   );
   dialogo.addEventListener('change', aplicar);

@@ -2224,3 +2224,62 @@ p.alerta {
     font-size: var(--t-legenda);
   }
 }
+
+/* ===== Fase 3: pacotes de frases ===== */
+
+/* QR sempre preto no branco, em qualquer tema: é o que as câmeras leem melhor */
+.pacote-qr {
+  justify-self: center;
+  width: min(100%, 18rem);
+  padding: var(--e2);
+  border-radius: var(--raio-m);
+  background: #fff;
+  color: #000;
+}
+
+.pacote-qr svg {
+  width: 100%;
+  height: auto;
+}
+
+.pacote-selecao {
+  display: grid;
+  gap: var(--e3);
+  max-height: 45vh;
+  overflow-y: auto;
+  padding-right: var(--e1);
+}
+
+.pacote-item {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  min-height: var(--toque);
+  font-size: var(--t-corpo);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.pacote-item input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--cor-quadro-1);
+}
+
+.pacote-previa {
+  display: grid;
+  gap: var(--e1);
+  padding: var(--e3) var(--e4);
+  border-radius: var(--raio-m);
+  background: var(--cor-papel);
+  font-weight: 600;
+}
+
+.pacote-video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--raio-m);
+  background: #000;
+}

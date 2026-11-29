@@ -378,6 +378,85 @@ export function definirTextos(campo, textos) {
   }, 'textos');
 }
 
+/* Pacotes de frases */
+
+const mesmoNome = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Contextos do app que o pacote vai usar (pelo nome) e quantas frases sairiam ao substituir. */
+export function previaDeSubstituicao(pacote) {
+  const nomes = [...new Set(pacote.frases.map((f) => f.contexto))];
+  const ids = dados.categorias.filter((c) => nomes.some((n) => mesmoNome(n, c.nome))).map((c) => c.id);
+  return { contextos: nomes, saem: dados.frases.filter((f) => ids.includes(f.categoria)).length };
+}
+
+/**
+ * Aplica um pacote já validado (pacotes.normalizarPacote).
+ *   modo 'adicionar': junta as frases; uma frase igual no mesmo contexto não se repete.
+ *   modo 'substituir': antes, tira as frases dos contextos que vêm no pacote (os outros ficam).
+ * Contextos e listas são casados pelo nome; o que não existe é criado. As lacunas do pacote
+ * apontam para ids de lista do outro aparelho, então são remapeadas para os ids daqui.
+ * @returns {{ adicionadas: number, removidas: number }}
+ */
+export function importarPacote(pacote, modo = 'adicionar') {
+  let adicionadas = 0;
+  let removidas = 0;
+  atualizar((d) => {
+    // Listas: casa pelo nome (junta opções novas) ou cria com id livre
+    const mapaListas = new Map();
+    for (const l of pacote.listas) {
+      let local = d.listas.find((x) => mesmoNome(x.nome, l.nome));
+      if (!local) {
+        local = { id: variaveis.chaveDoRotulo(l.nome, d.listas.map((x) => x.id)), nome: l.nome, icone: l.icone, opcoes: [] };
+        d.listas.push(local);
+      }
+      for (const opcao of l.opcoes) {
+        if (!local.opcoes.some((o) => mesmoNome(o.texto, opcao))) local.opcoes.push({ id: novoId('o'), texto: opcao });
+      }
+      mapaListas.set(l.id, local.id);
+    }
+    // Contextos: casa pelo nome ou cria
+    const idDoContexto = (nome) => {
+      let c = d.categorias.find((x) => mesmoNome(x.nome, nome));
+      if (!c) {
+        const icone = pacote.categorias.find((x) => mesmoNome(x.nome, nome))?.icone ?? 'map-pin';
+        c = { id: novoId('c'), nome, icone, estilo: null };
+        d.categorias.push(c);
+      }
+      return c.id;
+    };
+    const contextos = new Set(pacote.frases.map((f) => idDoContexto(f.contexto)));
+    if (modo === 'substituir') {
+      const antes = d.frases.length;
+      const saem = new Set(d.frases.filter((f) => contextos.has(f.categoria)).map((f) => f.id));
+      d.frases = d.frases.filter((f) => !saem.has(f.id));
+      d.perfis.forEach((p) => (p.fixadas = p.fixadas.filter((id) => !saem.has(id))));
+      removidas = antes - d.frases.length;
+    }
+    const agora = new Date().toISOString();
+    for (const f of pacote.frases) {
+      const categoria = idDoContexto(f.contexto);
+      // Lacunas do pacote apontam para as listas daqui; uma lacuna sem lista fica e pede digitação
+      const textoLocal = f.texto.replace(/\{\?([a-z0-9_-]+)\}/gi, (inteiro, id) => (mapaListas.has(id) ? `{?${mapaListas.get(id)}}` : inteiro));
+      if (d.frases.some((x) => x.categoria === categoria && mesmoNome(x.texto, textoLocal))) continue;
+      d.frases.push({
+        id: novoId(),
+        texto: textoLocal,
+        categoria,
+        icone: f.icone,
+        cor: f.cor,
+        foto: null,
+        textoCurto: f.textoCurto,
+        padrao: false,
+        usos: 0,
+        ultimoUso: null,
+        criadaEm: agora,
+      });
+      adicionadas++;
+    }
+  }, 'frases');
+  return { adicionadas, removidas };
+}
+
 /* Perfis */
 
 export function criarPerfil({ nome, icone, fixadas = [], respostas, voz = null }) {

@@ -7,6 +7,7 @@ import { DESTAQUES, corValida } from '../cor.js';
 import { exportar, lerBackup, gravarFotosDoBackup, gravarFichaDoBackup } from '../armazenamento.js';
 import { fichaPreenchida } from '../emergencia-dados.js';
 import { reconhecimentoDisponivel } from './conversa.js';
+import { leitorDeQrDisponivel } from './pacotes.js';
 import { AGRADECIMENTOS } from '../frases-padrao.js';
 import { vibracaoDisponivel, somDeFala } from '../retorno.js';
 import { ESTILOS } from './frases.js';
@@ -434,6 +435,20 @@ function blocoConversa(a) {
   );
 }
 
+function blocoCompartilhar() {
+  return grupo(
+    'compartilhar',
+    'Compartilhar frases',
+    el('p', { class: 'dica' }, 'Mande um contexto, as fixadas de um perfil ou frases escolhidas para outra pessoa, por QR, link ou arquivo. Só vão as frases: nunca fotos nem seus dados.'),
+    el('button', { class: 'botao botao--secundario botao--largo', type: 'button', id: 'compartilhar-frases' }, icone('upload-simple'), 'Compartilhar frases'),
+    el('button', { class: 'botao botao--secundario botao--largo', type: 'button', id: 'abrir-pacote' }, icone('download-simple'), 'Abrir pacote (arquivo)'),
+    el('input', { type: 'file', id: 'arquivo-pacote', accept: 'application/json,.json', hidden: true }),
+    leitorDeQrDisponivel()
+      ? el('button', { class: 'botao botao--secundario botao--largo', type: 'button', id: 'ler-qr' }, icone('camera'), 'Ler QR de um pacote')
+      : el('p', { class: 'dica' }, 'Para abrir um pacote por QR, aponte a câmera do celular para o código: o link abre o Ecoa.'),
+  );
+}
+
 function blocoPerfis() {
   const { perfis } = estado.obter();
   return grupo(
@@ -493,10 +508,16 @@ export function renderizarAjustes() {
     blocoConversa(dados.ajustes),
     blocoEmergencia(),
     blocoPerfis(),
+    blocoCompartilhar(),
     blocoFrases(),
     blocoSobre(),
   );
   vista.querySelector('#arquivo-importar').addEventListener('change', importar);
+  vista.querySelector('#arquivo-pacote').addEventListener('change', (e) => {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (arquivo) ganchos.abrirArquivoDePacote(arquivo);
+  });
 }
 
 async function aoClicar(e) {
@@ -521,6 +542,15 @@ async function aoClicar(e) {
       return;
     case 'refazer-onboarding':
       ganchos.refazerOnboarding();
+      return;
+    case 'compartilhar-frases':
+      ganchos.abrirCompartilhar();
+      return;
+    case 'abrir-pacote':
+      vista.querySelector('#arquivo-pacote').click();
+      return;
+    case 'ler-qr':
+      ganchos.lerQrComCamera();
       return;
     case 'editar-ficha':
       ganchos.editarFicha({ aoSalvar: () => redesenharMantendoPosicao('#editar-ficha') });

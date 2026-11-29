@@ -42,6 +42,8 @@ const ARQUIVOS = [
   'js/telas/emergencia.js',
   'js/telas/conversa.js',
   'js/qr.js',
+  'js/pacotes.js',
+  'js/telas/pacotes.js',
   'assets/fontes/atkinson-hyperlegible-next.woff2',
   'assets/fontes/bricolage-grotesque.woff2',
   'assets/icones/sprite.svg',

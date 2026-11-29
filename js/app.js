@@ -19,6 +19,8 @@ import { iniciarPerfis, renderizarPerfis, abrirSeletorDePerfil } from './telas/p
 import { iniciarOnboarding, mostrarOnboarding, onboardingAberto } from './telas/onboarding.js';
 import { iniciarEmergencia, ligarBotaoEmergencia, editarFicha } from './telas/emergencia.js';
 import { iniciarConversa, abrirConversa, fecharConversa, conversaAberta } from './telas/conversa.js';
+import { iniciarPacotes, abrirPacoteDoLink, abrirCompartilhar, abrirArquivoDePacote, lerQrComCamera } from './telas/pacotes.js';
+import { codigoDoLink } from './pacotes.js';
 
 const raiz = document.documentElement;
 const consultaEscuro = matchMedia('(prefers-color-scheme: dark)');
@@ -345,7 +347,21 @@ function aplicarRota() {
   }
 }
 
-window.addEventListener('hashchange', aplicarRota);
+/** Link de pacote (#pacote=...): mostra a prévia e depois volta para a tela de partida. */
+function tratarPacoteDoLink(codigo) {
+  history.replaceState(null, '', rotaInicial());
+  aplicarRota();
+  abrirPacoteDoLink({ codigo });
+}
+
+window.addEventListener('hashchange', () => {
+  const codigo = codigoDoLink(location.hash);
+  if (codigo) {
+    if (estado.obter().onboardingFeito) tratarPacoteDoLink(codigo);
+    return;
+  }
+  aplicarRota();
+});
 
 /* Doca: respostas do perfil, faixa e coluna de ações da mão dominante */
 
@@ -470,6 +486,9 @@ function irParaAjustes(seletor) {
   });
 }
 
+// Pacote aberto por link antes do primeiro uso: a prévia aparece quando o onboarding terminar
+let pacoteDepoisDoOnboarding = null;
+
 /** Tela de partida conforme o jeito de se comunicar escolhido. */
 function rotaInicial() {
   return estado.obter().ajustes.modoComunicacao === 'digitar' ? '#escrever' : '#inicio';
@@ -493,6 +512,9 @@ function iniciar() {
     abrirSeletorDePerfil,
     irParaAjustes,
     editarFicha,
+    abrirCompartilhar,
+    abrirArquivoDePacote,
+    lerQrComCamera,
     abrirConversa: () => irParaConversa(),
     ligarEmergencia: (botao) => {
       if (!botao) return;
@@ -508,6 +530,7 @@ function iniciar() {
   iniciarPerfis(ganchos);
   iniciarPalco({ aoFechar: fecharPalcoPedido, aoVirar: mostrarAoAtendente, aoConversar: irParaConversa });
   iniciarEmergencia();
+  iniciarPacotes();
   iniciarConversa({ ...ganchos, aoFechar: fecharPalcoPedido });
   iniciarAtendente({ aoFechar: fecharPalcoPedido, irParaPalco: doAtendenteParaPalco });
   iniciarOnboarding({
@@ -517,6 +540,10 @@ function iniciar() {
       if (location.hash !== destino) location.hash = destino;
       else document.querySelector('#conteudo').focus({ preventScroll: true });
       avisarSemVoz();
+      if (pacoteDepoisDoOnboarding) {
+        abrirPacoteDoLink({ codigo: pacoteDepoisDoOnboarding });
+        pacoteDepoisDoOnboarding = null;
+      }
     },
   });
 
@@ -539,8 +566,10 @@ function iniciar() {
     medirDoca();
   });
 
+  // Abriu por um link de pacote: guarda o código e mostra a prévia (depois do onboarding, se for o primeiro uso)
+  let pacotePendente = codigoDoLink(location.hash);
   // Se o app abrir direto em #palco, não há frase: volta à tela de partida
-  if (['palco', 'atendente', 'conversa'].includes(rotaAtual()) || !location.hash) history.replaceState(null, '', rotaInicial());
+  if (pacotePendente || ['palco', 'atendente', 'conversa'].includes(rotaAtual()) || !location.hash) history.replaceState(null, '', rotaInicial());
   aplicarRota();
   medirAltura();
   setInterval(atualizarSaudacao, 60 * 1000);
@@ -550,7 +579,13 @@ function iniciar() {
     avisarSemVoz();
   });
 
-  if (!estado.obter().onboardingFeito) mostrarOnboarding();
+  if (!estado.obter().onboardingFeito) {
+    pacoteDepoisDoOnboarding = pacotePendente;
+    mostrarOnboarding();
+  } else if (pacotePendente) {
+    abrirPacoteDoLink({ codigo: pacotePendente });
+  }
+  pacotePendente = null;
 
   // Fotos que nenhuma frase usa mais saem do IndexedDB (depois da janela de desfazer)
   setTimeout(() => {
