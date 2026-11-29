@@ -9,6 +9,7 @@ import { ajustarAoEspaco } from './ajuste-texto.js';
 import { iniciarEcoPalco } from './animacoes.js';
 import * as voz from './voz.js';
 import { prepararPalavras, aoFalarPalavras } from './destaque.js';
+import { icone } from './interface.js';
 
 let palco;
 let area;
@@ -28,8 +29,14 @@ function reajustar() {
   });
 }
 
-export function iniciarPalco({ aoFechar, aoVirar }) {
+export function iniciarPalco({ aoFechar, aoVirar, aoConversar }) {
   aoVirarPedido = aoVirar ?? (() => {});
+  palco = document.querySelector('#palco');
+  const botaoConversar = palco.querySelector('.palco-conversar');
+  if (botaoConversar && aoConversar) {
+    botaoConversar.replaceChildren(icone('chats-circle'));
+    botaoConversar.addEventListener('click', () => aoConversar(fraseFalada));
+  }
   palco = document.querySelector('#palco');
   area = palco.querySelector('.palco-area');
   texto = palco.querySelector('.palco-texto');

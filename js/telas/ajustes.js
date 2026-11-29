@@ -6,6 +6,7 @@ import { el, icone, avisar, confirmar } from '../interface.js';
 import { DESTAQUES, corValida } from '../cor.js';
 import { exportar, lerBackup, gravarFotosDoBackup, gravarFichaDoBackup } from '../armazenamento.js';
 import { fichaPreenchida } from '../emergencia-dados.js';
+import { reconhecimentoDisponivel } from './conversa.js';
 import { AGRADECIMENTOS } from '../frases-padrao.js';
 import { vibracaoDisponivel, somDeFala } from '../retorno.js';
 import { ESTILOS } from './frases.js';
@@ -415,6 +416,24 @@ function blocoEmergencia() {
   );
 }
 
+function blocoConversa(a) {
+  return grupo(
+    'conversa',
+    'Conversa e atendente',
+    el('p', { class: 'dica' }, 'Na conversa, a tela se divide: a parte de cima fica virada para o atendente, que responde tocando.'),
+    el('p', { class: 'rotulo', style: 'margin:0' }, 'Respostas prontas do atendente'),
+    blocoTextos('respostasAtendente', 'Resposta do atendente'),
+    reconhecimentoDisponivel()
+      ? interruptor('reconhecimentoVoz', 'Microfone para ouvir o atendente (precisa de internet)', a.reconhecimentoVoz)
+      : el('p', { class: 'dica' }, 'Este navegador não tem reconhecimento de voz. O atendente responde tocando ou digitando.'),
+    el('div', {}, el('label', { class: 'rotulo', for: 'linha-apoio' }, 'Linha de apoio do "Mostrar ao atendente"'), (() => {
+      const campo = el('textarea', { class: 'campo', id: 'linha-apoio', name: 'linha-apoio', rows: '2', maxlength: '200' });
+      campo.value = a.linhaApoio;
+      return campo;
+    })()),
+  );
+}
+
 function blocoPerfis() {
   const { perfis } = estado.obter();
   return grupo(
@@ -471,6 +490,7 @@ export function renderizarAjustes() {
     blocoToqueESom(dados.ajustes),
     blocoAbertura(dados.abertura),
     blocoListas(),
+    blocoConversa(dados.ajustes),
     blocoEmergencia(),
     blocoPerfis(),
     blocoFrases(),
@@ -659,6 +679,7 @@ function aoMudar(e) {
     case 'estiloExibicao':
       estado.definirEstilo(null, value);
       return;
+    case 'reconhecimentoVoz':
     case 'vibracao':
     case 'som':
       estado.mudarAjuste(name, checked);
@@ -715,6 +736,10 @@ function aoDigitar(e) {
     const saida = vista.querySelector(`#${name}-valor`);
     if (saida) saida.textContent = formatarFator(value);
     e.target.setAttribute('aria-valuetext', formatarFator(value));
+    return;
+  }
+  if (name === 'linha-apoio') {
+    salvarDepois(name, () => value.trim() && estado.mudarAjuste('linhaApoio', value.trim()));
     return;
   }
   if (name === 'abertura-texto') {

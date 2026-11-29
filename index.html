@@ -89,6 +89,7 @@
       <div class="palco-barra">
         <p class="palco-dica">Toque na frase para repetir</p>
         <button class="botao-icone botao-emergencia" type="button" data-emergencia aria-label="Emergência. Toque para confirmar ou segure por 1 segundo"></button>
+        <button class="botao-icone palco-conversar" type="button" aria-label="Começar uma conversa com esta frase"></button>
         <button class="botao botao--secundario palco-virar" type="button" aria-label="Virar a frase para o atendente">Virar</button>
         <button class="botao palco-fechar" type="button">Fechar</button>
       </div>
@@ -114,6 +115,9 @@
         <p class="atendente-apoio"></p>
       </div>
     </div>
+
+    <!-- Conversa de duas vias: metade do atendente (virada 180°) e metade do usuário -->
+    <div class="conversa" id="conversa" role="dialog" aria-modal="true" aria-labelledby="cv-titulo" hidden></div>
 
     <!-- Emergência: sempre em alto contraste, na frente de tudo -->
     <div class="emergencia" id="emergencia" role="dialog" aria-modal="true" aria-labelledby="em-titulo" hidden></div>

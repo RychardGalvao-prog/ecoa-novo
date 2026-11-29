@@ -18,6 +18,7 @@ import { iniciarAjustes, renderizarAjustes } from './telas/ajustes.js';
 import { iniciarPerfis, renderizarPerfis, abrirSeletorDePerfil } from './telas/perfis.js';
 import { iniciarOnboarding, mostrarOnboarding, onboardingAberto } from './telas/onboarding.js';
 import { iniciarEmergencia, ligarBotaoEmergencia, editarFicha } from './telas/emergencia.js';
+import { iniciarConversa, abrirConversa, fecharConversa, conversaAberta } from './telas/conversa.js';
 
 const raiz = document.documentElement;
 const consultaEscuro = matchMedia('(prefers-color-scheme: dark)');
@@ -230,6 +231,20 @@ function mostrarAoAtendente(texto) {
   else location.hash = '#atendente';
 }
 
+/** Abre a conversa de duas vias (rota #conversa). frase: começa com ela (vinda do Palco). */
+let conversaFrase = '';
+function irParaConversa(frase = '') {
+  conversaFrase = frase;
+  voz.parar();
+  limparFaixa('fala');
+  if (location.hash === '#palco' || location.hash === '#atendente') {
+    location.replace('#conversa');
+    return;
+  }
+  entrouNoPalcoPeloApp = true;
+  location.hash = '#conversa';
+}
+
 /** Do atendente para o Palco, com a mesma frase. */
 function doAtendenteParaPalco(texto) {
   palcoConteudo = { texto };
@@ -256,7 +271,7 @@ let vistaAtual = null;
 
 function rotaAtual() {
   const nome = location.hash.replace('#', '');
-  if (nome === 'palco' || nome === 'atendente') return nome;
+  if (nome === 'palco' || nome === 'atendente' || nome === 'conversa') return nome;
   return VISTAS[nome] ? nome : 'inicio';
 }
 
@@ -268,7 +283,15 @@ function aplicarRota() {
       return;
     }
     if (atendenteAberto()) fecharAtendente();
+    if (conversaAberta()) fecharConversa();
     abrirPalco(palcoConteudo, { falarAoAbrir: true });
+    return;
+  }
+  if (rota === 'conversa') {
+    if (palcoAberto()) fecharPalco();
+    if (atendenteAberto()) fecharAtendente();
+    abrirConversa(conversaFrase);
+    conversaFrase = '';
     return;
   }
   if (rota === 'atendente') {
@@ -282,6 +305,7 @@ function aplicarRota() {
   }
   if (palcoAberto()) fecharPalco();
   if (atendenteAberto()) fecharAtendente();
+  if (conversaAberta()) fecharConversa();
   if (rota === vistaAtual) return;
 
   const anterior = vistaAtual;
@@ -469,6 +493,12 @@ function iniciar() {
     abrirSeletorDePerfil,
     irParaAjustes,
     editarFicha,
+    abrirConversa: () => irParaConversa(),
+    ligarEmergencia: (botao) => {
+      if (!botao) return;
+      botao.replaceChildren(icone('siren'), el('span', { class: 'botao-emergencia-enche', 'aria-hidden': 'true' }));
+      ligarBotaoEmergencia(botao);
+    },
     refazerOnboarding: () => mostrarOnboarding({ refazendo: true }),
   };
   iniciarDialogos(ganchos);
@@ -476,8 +506,9 @@ function iniciar() {
   iniciarEscrever(ganchos);
   iniciarAjustes(ganchos);
   iniciarPerfis(ganchos);
-  iniciarPalco({ aoFechar: fecharPalcoPedido, aoVirar: mostrarAoAtendente });
+  iniciarPalco({ aoFechar: fecharPalcoPedido, aoVirar: mostrarAoAtendente, aoConversar: irParaConversa });
   iniciarEmergencia();
+  iniciarConversa({ ...ganchos, aoFechar: fecharPalcoPedido });
   iniciarAtendente({ aoFechar: fecharPalcoPedido, irParaPalco: doAtendenteParaPalco });
   iniciarOnboarding({
     falar,
@@ -509,7 +540,7 @@ function iniciar() {
   });
 
   // Se o app abrir direto em #palco, não há frase: volta à tela de partida
-  if (rotaAtual() === 'palco' || rotaAtual() === 'atendente' || !location.hash) history.replaceState(null, '', rotaInicial());
+  if (['palco', 'atendente', 'conversa'].includes(rotaAtual()) || !location.hash) history.replaceState(null, '', rotaInicial());
   aplicarRota();
   medirAltura();
   setInterval(atualizarSaudacao, 60 * 1000);

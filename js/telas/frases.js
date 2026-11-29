@@ -102,6 +102,10 @@ export function iniciarFrases(g) {
       ganchos.abrirSeletorDePerfil();
       return;
     }
+    if (e.target.closest('[data-conversar]')) {
+      ganchos.abrirConversa();
+      return;
+    }
     if (e.target.closest('.botao-exibicao')) {
       abrirExibicao();
       return;
@@ -477,16 +481,23 @@ function blocoPerfil() {
       el('span', { class: 'perfil-pilula-nome' }, perfil.nome),
       icone('caret-down', 'perfil-pilula-seta'),
     ),
+    // Conversa de duas vias com o atendente (tela dividida)
+    el('button', { class: 'botao botao--secundario botao-conversar', type: 'button', dataset: { conversar: '1' } }, icone('chats-circle'), 'Conversar'),
   );
 }
 
-/** Versão da pílula para a fileira dos contextos, usada só em paisagem baixa. */
+/** Versões compactas (só ícone) da pílula e do Conversar, para a fileira dos contextos em paisagem baixa. */
 function blocoPerfilCompacto() {
   const perfil = estado.perfilAtivo();
   return el(
-    'button',
-    { class: 'perfil-pilula perfil-pilula--compacta', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Perfil: ${perfil.nome}. Trocar de perfil` },
-    icone(perfil.icone),
+    'span',
+    { class: 'compactos-paisagem' },
+    el(
+      'button',
+      { class: 'perfil-pilula perfil-pilula--compacta', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': `Perfil: ${perfil.nome}. Trocar de perfil` },
+      icone(perfil.icone),
+    ),
+    el('button', { class: 'botao-icone botao-icone--contorno botao-conversar--compacto', type: 'button', 'aria-label': 'Conversar', dataset: { conversar: '1' } }, icone('chats-circle')),
   );
 }
 

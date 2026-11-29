@@ -1937,3 +1937,290 @@ p.alerta {
 .emergencia-aberta body {
   overflow: hidden;
 }
+
+/* ===== Fase 3: conversa de duas vias ===== */
+
+/* Topo das frases: pílula de perfil e Conversar lado a lado */
+.topo-frases {
+  justify-content: space-between;
+  gap: var(--e2);
+}
+
+[data-mao='canhoto'] .topo-frases {
+  flex-direction: row-reverse;
+}
+
+.botao-conversar {
+  border-radius: var(--raio-total);
+  flex: none;
+}
+
+/* Em paisagem baixa, os dois viram ícones na fileira dos contextos */
+.compactos-paisagem {
+  display: none;
+  gap: var(--e1);
+  flex: none;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .compactos-paisagem {
+    display: inline-flex;
+  }
+}
+
+.palco-conversar {
+  color: var(--cor-tinta);
+}
+
+.conversa {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  height: var(--altura-visivel, 100dvh);
+  background: var(--cor-fundo);
+  color: var(--cor-tinta);
+}
+
+/* Metade do atendente: em cima, virada 180° */
+.cv-atendente {
+  order: 1;
+  flex: 0 1 44%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  overflow-y: auto;
+  transform: rotate(180deg);
+  padding: var(--e3) calc(var(--e4) + var(--seguro-dir)) calc(var(--e3) + var(--seguro-topo)) calc(var(--e4) + var(--seguro-esq));
+  background: var(--cor-papel);
+  border-top: var(--linha-forte) solid var(--cor-linha-forte);
+}
+
+/* Metade do usuário: embaixo, normal */
+.cv-usuario {
+  order: 2;
+  flex: 1 1 56%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding: var(--e2) calc(var(--e4) + var(--seguro-dir)) calc(var(--e2) + var(--seguro-base)) calc(var(--e4) + var(--seguro-esq));
+}
+
+.cv-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+}
+
+.cv-topo h2 {
+  flex: 1;
+  font-size: var(--t-destaque);
+  font-weight: 800;
+}
+
+.cv-encerrar {
+  border-radius: var(--raio-total);
+}
+
+.cv-rotulo {
+  font-size: var(--t-legenda);
+  font-weight: 700;
+  color: var(--cor-tinta-suave);
+}
+
+.cv-resposta,
+.cv-disse {
+  font-size: var(--t-destaque);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.cv-resposta {
+  padding: var(--e3) var(--e4);
+  border-radius: var(--raio-balao);
+  background: var(--cor-papel);
+  border: var(--linha) solid var(--borda-cartao);
+}
+
+.cv-disse {
+  padding: var(--e2) var(--e3);
+  border-radius: var(--raio-m);
+  background: var(--cor-quadro-1);
+  color: var(--cor-sobre-quadro-1);
+}
+
+.cv-vazio {
+  font-size: var(--t-corpo);
+  font-weight: 600;
+  background: none;
+  color: var(--cor-tinta-suave);
+  border-style: dashed;
+}
+
+.cv-disse.cv-vazio {
+  border: var(--linha) dashed var(--cor-linha-forte);
+}
+
+.cv-ouvindo:empty {
+  display: none;
+}
+
+.cv-ouvindo {
+  font-style: italic;
+  color: var(--cor-tinta-suave);
+}
+
+/* Histórico: as duas vozes, a pessoa à direita, o atendente à esquerda */
+.cv-historico {
+  flex: 1;
+  min-height: 3.5rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  padding: var(--e1) 0;
+}
+
+.cv-msg {
+  max-width: 85%;
+  padding: var(--e2) var(--e3);
+  border-radius: var(--raio-m);
+  font-size: var(--t-corpo);
+  line-height: 1.25;
+}
+
+.cv-msg--usuario {
+  align-self: flex-end;
+  background: var(--cor-quadro-1);
+  color: var(--cor-sobre-quadro-1);
+  border-bottom-right-radius: 0.3rem;
+}
+
+.cv-msg--atendente {
+  align-self: flex-start;
+  background: var(--cor-papel);
+  border: var(--linha) solid var(--cor-linha);
+  border-bottom-left-radius: 0.3rem;
+}
+
+.cv-respostas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--e1);
+}
+
+.cv-respostas .resposta {
+  min-height: var(--toque);
+  font-size: var(--t-corpo);
+  padding-inline: var(--e1);
+}
+
+.cv-respostas .resposta:nth-child(1) {
+  background: var(--cor-quadro-1);
+  color: var(--cor-sobre-quadro-1);
+}
+
+.cv-respostas .resposta:nth-child(2),
+.cv-respostas .resposta:nth-child(3) {
+  background: var(--cor-quadro-2);
+  color: var(--cor-sobre-quadro-2);
+}
+
+.cv-respostas .resposta:nth-child(4) {
+  background: var(--cor-quadro-3);
+  color: var(--cor-sobre-quadro-3);
+}
+
+.cv-fixadas {
+  display: flex;
+  gap: var(--e1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cv-fixadas .chip {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cv-escrever {
+  display: flex;
+  gap: var(--e2);
+}
+
+.cv-escrever .campo {
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--raio-total);
+}
+
+.cv-escrever .botao {
+  border-radius: var(--raio-total);
+}
+
+/* Botões do atendente: grandes, fáceis de tocar de cabeça para baixo */
+.cv-respostas-atendente {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e1);
+}
+
+.cv-botao-atendente {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e2);
+  min-height: var(--toque);
+  padding: var(--e1) var(--e3);
+  border-radius: var(--raio-p);
+  border: var(--linha) solid var(--cor-linha-forte);
+  background: var(--cor-fundo);
+  color: var(--cor-tinta);
+  font-weight: 700;
+  font-size: var(--t-corpo);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.cv-botao-atendente[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cv-acoes-atendente {
+  display: grid;
+  gap: var(--e1);
+}
+
+.cv-ouvindo-ativo {
+  background: var(--cor-voz);
+  border-color: var(--cor-voz);
+  color: var(--cor-sobre-voz);
+}
+
+/* Painel de digitar do atendente: na posição normal, cobre a conversa */
+.cv-digitar {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: start;
+  gap: var(--e3);
+  padding: calc(var(--seguro-topo) + var(--e5)) calc(var(--e5) + var(--seguro-dir)) var(--e5) calc(var(--e5) + var(--seguro-esq));
+  background: var(--cor-fundo);
+}
+
+.cv-digitar h2 {
+  font-size: var(--t-titulo);
+}
+
+@media (max-width: 23.75rem) {
+  .cv-respostas .resposta {
+    font-size: var(--t-legenda);
+  }
+}
