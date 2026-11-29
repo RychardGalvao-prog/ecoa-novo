@@ -2,6 +2,7 @@
 // Script clássico (não módulo), carregado de forma síncrona no <head>, antes do CSS.
 // Fica num arquivo próprio (e não inline no HTML) para o cabeçalho de segurança CSP
 // poder proibir scripts inline. Lê o localStorage direto, sem migrar: por isso valida tudo.
+// Quem usa: index.html, numa tag <script> comum. Depois disso, app.js assume o tema e a cor de destaque.
 (function () {
   var ajustes = {};
   try {

@@ -8,6 +8,8 @@
 //   abrirArquivoDePacote()  o mesmo, a partir de um arquivo .json de pacote.
 //   lerQrComCamera()        só onde existe BarcodeDetector (Chrome do Android). No iPhone,
 //                           a câmera do sistema lê o QR e abre o link sozinha.
+// Todas usam o #dialogo-extra. Quem usa: app.js (link #pacote= ao abrir e ganchos para as telas),
+// telas/frases.js (Compartilhar este contexto) e telas/ajustes.js (compartilhar, abrir arquivo, ler QR).
 
 import * as estado from '../estado.js';
 import { el, icone, abrirDialogo, confirmar, avisar } from '../interface.js';
@@ -20,16 +22,23 @@ const LIMITE_LINK_QR = 1200;
 
 let dialogo;
 
+/** Guarda o diálogo usado pelas folhas de pacote. Chamado uma vez pelo app.js. */
 export function iniciarPacotes() {
   dialogo = document.querySelector('#dialogo-extra');
 }
 
+/** Ler QR pela câmera precisa de BarcodeDetector e de acesso à câmera. */
 export function leitorDeQrDisponivel() {
   return 'BarcodeDetector' in window && Boolean(navigator.mediaDevices?.getUserMedia);
 }
 
 /* Compartilhar */
 
+/**
+ * Folha de compartilhar: escolher a origem (contexto, fixadas de um perfil ou seleção livre)
+ * e o nome; "Gerar pacote" monta e mostra o resultado na mesma folha.
+ * contexto: já vem escolhido quando aberto pela folha Exibição de um contexto.
+ */
 export function abrirCompartilhar({ contexto } = {}) {
   const dados = estado.obter();
   const seletorContexto = el(
@@ -130,12 +139,17 @@ export function abrirCompartilhar({ contexto } = {}) {
   abrirDialogo(dialogo);
 }
 
+/** Arquivo .json do pacote, com nome sem acento nem espaço (ex.: ecoa-pacote-frases-do-ru.json). */
 function baixarArquivo(pacote) {
   const blob = new Blob([JSON.stringify(pacote, null, 2)], { type: 'application/json' });
   const nomeArquivo = `ecoa-pacote-${pacote.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'frases'}.json`;
   return { blob, nomeArquivo };
 }
 
+/**
+ * Resultado: QR e link (se o link couber no limite), compartilhar pelo sistema (Web Share,
+ * quando existe) e baixar o arquivo, que sempre funciona.
+ */
 async function mostrarResultado(pacote) {
   const link = linkDoPacote(await codificar(pacote));
   const cabeQr = link.length <= LIMITE_LINK_QR;
@@ -232,6 +246,10 @@ async function mostrarResultado(pacote) {
 
 /* Importar */
 
+/**
+ * Prévia de um pacote recebido, com Adicionar, Substituir (pede confirmação e diz quantas
+ * frases saem) ou Cancelar. aoTerminar é chamado em qualquer saída.
+ */
 async function previa(pacote, { aoTerminar } = {}) {
   const { contextos, saem } = estado.previaDeSubstituicao(pacote);
   const lista = el(
@@ -303,6 +321,7 @@ export async function abrirPacoteDoLink({ codigo = codigoDoLink(location.hash), 
   return true;
 }
 
+/** Abre um pacote a partir de um arquivo. Um backup completo é recusado com a dica certa. */
 export async function abrirArquivoDePacote(arquivo) {
   try {
     const json = JSON.parse(await arquivo.text());
@@ -315,6 +334,7 @@ export async function abrirArquivoDePacote(arquivo) {
 
 /* Câmera (só onde há BarcodeDetector) */
 
+/** Lê o QR pela câmera traseira, a cada 300 ms, até achar um link de pacote ou a folha fechar. */
 export async function lerQrComCamera() {
   if (!leitorDeQrDisponivel()) return;
   const video = el('video', { class: 'pacote-video', playsinline: true, muted: true, 'aria-label': 'Imagem da câmera' });

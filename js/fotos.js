@@ -1,4 +1,7 @@
 // Fotos dos cartões: redimensionadas no aparelho e guardadas no IndexedDB (nunca no localStorage).
+// O localStorage tem pouco espaço (cerca de 5 MB) e só guarda texto; o IndexedDB guarda o Blob direto.
+// A frase guarda só o id da foto. Quem usa: telas/dialogos.js (escolher e salvar a foto),
+// telas/frases.js (mostrar no cartão), armazenamento.js (backup) e app.js (limpeza de órfãs).
 
 const BANCO = 'ecoa';
 const DEPOSITO = 'fotos';
@@ -7,6 +10,7 @@ const LADO_MAXIMO = 320;
 let conexao = null;
 const urls = new Map(); // id -> objectURL, para não recriar a cada desenho
 
+/** Abre o banco uma vez só e reaproveita a mesma conexão (guardada como promessa). */
 function abrir() {
   if (conexao) return conexao;
   conexao = new Promise((resolver, rejeitar) => {
@@ -18,6 +22,7 @@ function abrir() {
   return conexao;
 }
 
+/** Roda uma ação no depósito de fotos e resolve só quando a transação termina de fato. */
 async function operar(modo, acao) {
   const banco = await abrir();
   return new Promise((resolver, rejeitar) => {
@@ -50,11 +55,13 @@ export async function redimensionar(arquivo) {
   return blob;
 }
 
+/** Grava a foto e devolve o id. O id leva a data em base 36, usada por limparOrfas(). */
 export async function salvarFoto(blob, id = `foto-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`) {
   await operar('readwrite', (deposito) => deposito.put(blob, id));
   return id;
 }
 
+/** Blob da foto guardada, ou undefined se não existir. */
 export async function obterFoto(id) {
   return operar('readonly', (deposito) => deposito.get(id));
 }
@@ -69,6 +76,7 @@ export async function urlDaFoto(id) {
   return url;
 }
 
+/** Apaga a foto do banco e libera a objectURL que estava em memória. */
 export async function apagarFoto(id) {
   if (urls.has(id)) {
     URL.revokeObjectURL(urls.get(id));
@@ -112,6 +120,10 @@ export async function exportarFotos(ids) {
   return saida;
 }
 
+/**
+ * Grava no IndexedDB as fotos de um backup. Só aceita data URL de imagem,
+ * porque o arquivo vem de fora e pode ter qualquer coisa.
+ */
 export async function importarFotos(mapa) {
   for (const [id, dataUrl] of Object.entries(mapa ?? {})) {
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) continue;

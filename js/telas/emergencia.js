@@ -10,6 +10,11 @@
 //   - "Repetir até eu parar": fala de novo a cada 6 segundos, com um Parar grande;
 //   - "Minha ficha": mostra a ficha virada 180° para quem está ajudando;
 //   - ligações (192, 193, 190 e o contato de confiança) sempre com confirmação. Nunca liga sozinho.
+//
+// A emergência não tem rota: abre por cima de qualquer tela, inclusive do Palco e da conversa.
+// A ficha vem de emergencia-dados.js (chave própria, fora dos dados principais).
+// Quem usa: app.js (iniciar, ligar os botões de sirene e o gancho editarFicha) e,
+// pelos ganchos, telas/ajustes.js (editar a ficha) e telas/conversa.js (sirene da conversa).
 
 import * as estado from '../estado.js';
 import * as voz from '../voz.js';
@@ -28,6 +33,10 @@ let focoAnterior = null;
 
 /* Atalho: liga um botão (cabeçalho, Palco, atendente) ao toque/toque longo */
 
+/**
+ * Liga um botão de sirene: toque pede confirmação, segurar 1 segundo abre direto.
+ * A classe .segurando faz o círculo encher no CSS enquanto o dedo está no botão.
+ */
 export function ligarBotaoEmergencia(botao) {
   let temporizador = 0;
   let abriuSegurando = false;
@@ -68,6 +77,7 @@ export function ligarBotaoEmergencia(botao) {
 
 /* Tela */
 
+/** Liga o Esc para sair. A tela em si é desenhada a cada abertura. */
 export function iniciarEmergencia() {
   caixa = document.querySelector('#emergencia');
   caixa.addEventListener('keydown', (e) => {
@@ -78,10 +88,12 @@ export function iniciarEmergencia() {
   });
 }
 
+/** Diz se a tela de emergência está aberta. */
 export function emergenciaAberta() {
   return Boolean(caixa && !caixa.hidden);
 }
 
+/** Para a repetição e a fala e esconde a faixa "Repetindo". */
 function pararRepeticao() {
   clearTimeout(repeticao);
   repeticao = 0;
@@ -92,6 +104,10 @@ function pararRepeticao() {
   if (faixa) faixa.hidden = true;
 }
 
+/**
+ * Fala a frase mais devagar e no volume máximo. Com "Repetir" ligado, fala de novo até a
+ * pessoa tocar em Parar, sair da tela ou escolher outra frase.
+ */
 function falarUrgente(texto, botao) {
   clearTimeout(repeticao);
   caixa.querySelectorAll('.falando').forEach((b) => b.classList.remove('falando'));
@@ -119,6 +135,7 @@ function falarUrgente(texto, botao) {
   });
 }
 
+/** Ligação só depois de confirmar. O link tel: é criado na hora e clicado por código. */
 async function ligar(numero, nome) {
   const sim = await confirmar({
     titulo: `Ligar para ${numero}, ${nome}?`,
@@ -133,6 +150,7 @@ async function ligar(numero, nome) {
   link.remove();
 }
 
+/** Tela principal: frases, Repetir, ficha e ligações (192, 193, 190 e o contato de confiança, se houver). */
 function desenhar() {
   const { frasesEmergencia, ajustes } = estado.obter();
   const ficha = lerFicha();
@@ -317,6 +335,7 @@ export function editarFicha({ aoSalvar } = {}) {
   nome.entrada.focus();
 }
 
+/** Abre a emergência na frente de tudo: fecha folhas, para a fala e põe o foco na primeira frase. */
 export function abrirEmergencia() {
   if (emergenciaAberta()) return;
   // Fecha folhas abertas: a emergência vem na frente de tudo
@@ -331,6 +350,7 @@ export function abrirEmergencia() {
   document.querySelector('#anuncio-aviso').textContent = 'Tela de emergência aberta.';
 }
 
+/** Sai da emergência e devolve o foco ao ponto de origem. */
 export function fecharEmergencia() {
   if (!emergenciaAberta()) return;
   pararRepeticao();

@@ -1,4 +1,7 @@
-/* Telas do Ecoa. Duas áreas fixas no máximo: cabeçalho e doca de respostas rápidas. */
+/* Telas do Ecoa. Duas áreas fixas no máximo: cabeçalho e doca de respostas rápidas.
+   Organizado por fase: estrutura e telas da Fase 1, depois os acréscimos das Fases 2 e 3.
+   Camadas por cima do app (todas na altura visível, que encolhe com o teclado virtual):
+     eco 40, Palco, atendente e conversa 50, onboarding 55, emergência 80 (na frente de tudo). */
 
 /* Logo: cores ligadas ao tema, desenho intocado */
 .logo-1 {
@@ -16,7 +19,8 @@
   width: auto;
 }
 
-/* Estrutura */
+/* Estrutura: grade de três linhas (cabeçalho, conteúdo que rola, doca) na altura visível
+   medida pelo app.js (--altura-visivel). Só o conteúdo rola; cabeçalho e doca ficam fixos. */
 .app {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -24,6 +28,7 @@
   overflow: hidden;
 }
 
+/* Cabeçalho: respeita o entalhe; a linha de baixo só aparece depois de rolar (.rolado) */
 .cabecalho {
   display: flex;
   align-items: center;
@@ -213,6 +218,7 @@
   height: 1.375rem;
 }
 
+/* Os quatro tons do símbolo: escuro, dois médios e claro, como os quadrados do logo */
 .resposta:nth-child(1) {
   background: var(--cor-quadro-1);
   color: var(--cor-sobre-quadro-1);
@@ -528,7 +534,8 @@
   color: var(--cor-fundo);
 }
 
-/* Palco */
+/* Palco: camada fixa em tela cheia. A barra (Fechar, Virar, Conversar) fica fora da área
+   medida pelo ajuste de fonte, então a frase nunca cobre os botões. */
 .palco {
   position: fixed;
   inset: 0;
@@ -583,6 +590,7 @@
   box-shadow: none;
 }
 
+/* A palavra nunca quebra no meio: é o tamanho da fonte que se ajusta (js/ajuste-texto.js) */
 .palco-texto {
   position: relative;
   display: block;
@@ -600,10 +608,12 @@
   white-space: nowrap;
 }
 
+/* Falando: moldura lima por dentro (sombra interna não mexe no layout nem na medida do texto) */
 .palco.falando .palco-area {
   box-shadow: inset 0 0 0 6px var(--cor-voz);
 }
 
+/* Com uma camada aberta, a página por baixo não rola */
 .palco-aberto,
 .palco-aberto body {
   overflow: hidden;
@@ -1171,6 +1181,7 @@ p.alerta {
 }
 
 /* Onboarding */
+/* Tela cheia que rola sozinha; a coluna estreita deixa as perguntas fáceis de ler */
 .onboarding {
   position: fixed;
   inset: 0;
@@ -1441,6 +1452,7 @@ p.alerta {
   margin-top: 2px;
 }
 
+/* Paisagem baixa: doca mais larga e ações em linha, para sobrar altura para as frases */
 @media (orientation: landscape) and (max-height: 560px) {
   .doca-corpo,
   .doca-faixa {
@@ -1555,6 +1567,7 @@ p.alerta {
 
 /* ===== Fase 3: mostrar ao atendente ===== */
 
+/* Camada fixa como o Palco, na altura visível */
 .atendente {
   position: fixed;
   inset: 0;
@@ -1713,6 +1726,8 @@ p.alerta {
 }
 
 /* Tela: alto contraste fixo, qualquer que seja o tema escolhido */
+/* As variáveis de cor são redefinidas aqui dentro: todos os componentes ficam em alto contraste
+   nesta tela, mesmo com tema claro, escuro ou cor de destaque. */
 .emergencia {
   --cor-fundo: #000;
   --cor-papel: #000;
@@ -1813,6 +1828,7 @@ p.alerta {
   text-align: left;
 }
 
+/* Frase falando: lima cheio, a cor da voz */
 .em-frase.falando {
   background: var(--cor-voz);
   border-color: var(--cor-voz);
@@ -1933,6 +1949,7 @@ p.alerta {
   flex: 1;
 }
 
+/* Com a emergência aberta, a página por baixo não rola */
 .emergencia-aberta,
 .emergencia-aberta body {
   overflow: hidden;
@@ -1972,6 +1989,7 @@ p.alerta {
   color: var(--cor-tinta);
 }
 
+/* Conversa: camada fixa dividida em duas metades */
 .conversa {
   position: fixed;
   inset: 0;
@@ -2107,6 +2125,7 @@ p.alerta {
   border-bottom-left-radius: 0.3rem;
 }
 
+/* Respostas da doca em uma linha de quatro, repetindo os tons da doca */
 .cv-respostas {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

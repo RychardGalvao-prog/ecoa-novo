@@ -1,4 +1,7 @@
 // Persistência no localStorage, exportação e importação de backup em JSON.
+// Lê e grava a chave "ecoa:dados", sempre passando pela migração de esquema (migracoes.js).
+// O backup junta dados, fotos (do IndexedDB, via fotos.js) e, só se a pessoa pedir, a ficha de emergência.
+// Quem usa: estado.js (carregar e salvar) e telas/ajustes.js (exportar e importar backup).
 
 import { dadosIniciais, migrar, ErroDeDados, VERSAO_ESQUEMA } from './migracoes.js';
 import { exportarFotos, importarFotos } from './fotos.js';
@@ -6,6 +9,10 @@ import { lerFicha, salvarFicha, normalizarFicha, fichaPreenchida } from './emerg
 
 const CHAVE = 'ecoa:dados';
 
+/**
+ * Lê os dados salvos e já devolve migrados para a versão atual do esquema.
+ * Nunca lança erro: dados ilegíveis viram o padrão, e a cópia ruim fica guardada à parte.
+ */
 export function carregar() {
   try {
     const bruto = localStorage.getItem(CHAVE);

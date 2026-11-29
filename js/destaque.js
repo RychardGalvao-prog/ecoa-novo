@@ -9,11 +9,14 @@
 //   - se a fala começou e terminou sem nenhum, o destaque é desligado para essa voz e isso fica
 //     lembrado no aparelho (localStorage "ecoa:boundary");
 //   - nunca estimamos tempo por palavra: um destaque errado confunde mais do que ajuda.
+//
+// Quem usa: palco.js e telas/atendente.js (prepararPalavras ao abrir, aoFalarPalavras ao falar).
 
 import { vozEmUso } from './voz.js';
 
 const CHAVE = 'ecoa:boundary';
 
+/** Mapa voz -> true/false guardado no aparelho. Leitura tolerante: dado estragado vira mapa vazio. */
 function lerSuporte() {
   try {
     return JSON.parse(localStorage.getItem(CHAVE)) ?? {};

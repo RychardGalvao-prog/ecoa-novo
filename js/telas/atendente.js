@@ -3,6 +3,9 @@
 // A faixa de controles (Fechar, Repetir, Palco) fica na posição normal, do lado do usuário,
 // e vem primeiro no DOM: o leitor de tela lê primeiro o que é do usuário.
 // O texto usa o mesmo ajuste de fonte do Palco (nunca quebra palavra) e o destaque da palavra falada.
+//
+// Abre por cima do app pela rota #atendente (o Voltar do celular fecha). Quem usa: app.js,
+// a partir das ações da frase e do botão Virar do Palco.
 
 import * as estado from '../estado.js';
 import * as voz from '../voz.js';
@@ -21,6 +24,7 @@ let quadro = 0;
 let focoAnterior = null;
 let ganchos;
 
+/** Reajusta a fonte no próximo quadro, juntando vários eventos de tamanho num cálculo só. */
 function reajustar() {
   cancelAnimationFrame(quadro);
   quadro = requestAnimationFrame(() => {
@@ -29,6 +33,8 @@ function reajustar() {
 }
 
 /**
+ * Liga os botões e os observadores de tamanho. Chamado uma vez pelo app.js.
+ *
  * @param {object} g
  * @param {() => void} g.aoFechar     pedido de fechar (o app cuida da rota)
  * @param {(texto: string) => void} g.irParaPalco
@@ -64,6 +70,7 @@ export function iniciarAtendente(g) {
   document.fonts?.ready.then(reajustar);
 }
 
+/** Fala a frase do atendente com o eco do centro e o destaque da palavra, quando a voz permite. */
 function falar() {
   eco?.parar();
   eco = iniciarEcoPalco(caixa);
@@ -78,6 +85,10 @@ function falar() {
   if (!falou) setTimeout(() => eco?.parar(), 700);
 }
 
+/**
+ * Mostra a frase virada para o atendente. O app fica inert e o foco vai para Repetir,
+ * do lado do usuário. falarAoAbrir: fala assim que abre.
+ */
 export function abrirAtendente(frase, { falarAoAbrir = false } = {}) {
   fraseAtual = frase;
   focoAnterior = document.activeElement;
@@ -94,6 +105,7 @@ export function abrirAtendente(frase, { falarAoAbrir = false } = {}) {
   if (falarAoAbrir) falar();
 }
 
+/** Fecha, para a fala e devolve o foco ao elemento que abriu. */
 export function fecharAtendente() {
   if (!caixa || caixa.hidden) return;
   eco?.parar();
@@ -105,6 +117,7 @@ export function fecharAtendente() {
   if (focoAnterior?.isConnected) focoAnterior.focus({ preventScroll: true });
 }
 
+/** Usado pelo app.js nas rotas, para fechar esta camada quando outra abre. */
 export function atendenteAberto() {
   return Boolean(caixa && !caixa.hidden);
 }

@@ -1,4 +1,11 @@
 // Tela de Ajustes: seus dados, aparência, exibição, voz, toque e som, abertura, perfis e backup.
+// Também: listas de lacuna, conversa e atendente, emergência e compartilhar frases.
+//
+// Como funciona: cada grupo é uma <section> desenhada do estado. Os eventos ficam na vista
+// (delegação): change grava na hora, input grava com atraso curto (salvarDepois) para não
+// redesenhar o app a cada letra, e click trata os botões. Nada aqui altera dados direto:
+// tudo passa por estado.js, e o app.js reaplica tema, cor e voz pelo motivo 'ajustes'.
+// Quem usa: app.js (rota #ajustes, com os ganchos para voz, ficha, pacotes e onboarding).
 
 import * as estado from '../estado.js';
 import * as voz from '../voz.js';
@@ -15,6 +22,7 @@ import { ESTILOS } from './frases.js';
 let vista;
 let ganchos;
 
+/** Liga os eventos da tela uma vez só e redesenha o grupo de voz quando as vozes chegam. */
 export function iniciarAjustes(g) {
   ganchos = g;
   vista = document.querySelector('#vista-ajustes');
@@ -35,6 +43,7 @@ export function iniciarAjustes(g) {
   renderizarAjustes();
 }
 
+/** Grupo de opções em botões (rádio), com legenda para o leitor de tela. */
 function segmentado(nome, legenda, opcoes, atual, { comIcones = false } = {}) {
   return el(
     'fieldset',
@@ -56,10 +65,12 @@ function segmentado(nome, legenda, opcoes, atual, { comIcones = false } = {}) {
   );
 }
 
+/** 1.2 vira "1,2x", com vírgula, como se lê em português. */
 function formatarFator(valor) {
   return `${Number(valor).toFixed(1).replace('.', ',')}x`;
 }
 
+/** Controle deslizante com o valor visível ao lado e aria-valuetext legível ("1,2x"). */
 function faixa(id, rotulo, min, max, passo, valor) {
   return el(
     'div',
@@ -84,10 +95,12 @@ function faixa(id, rotulo, min, max, passo, valor) {
   );
 }
 
+/** Interruptor: um checkbox nativo dentro do rótulo, estilizado como chave. */
 function interruptor(nome, rotulo, ligado, extra = {}) {
   return el('label', { class: 'interruptor' }, rotulo, el('input', { type: 'checkbox', name: nome, checked: ligado, ...extra }));
 }
 
+/** Seção com título; o id grupo-* serve para o app.js rolar até ela (ex.: #grupo-voz). */
 function grupo(id, titulo, ...conteudo) {
   return el('section', { class: 'ajustes-grupo', 'aria-labelledby': `aj-${id}`, id: `grupo-${id}` }, el('h2', { id: `aj-${id}` }, titulo), ...conteudo);
 }
@@ -154,6 +167,7 @@ function blocoDados() {
   );
 }
 
+/** Tema, cor de destaque (prontas ou livre, pelo seletor de cor) e tamanhos de texto e botões. */
 function blocoAparencia(a) {
   const amostras = DESTAQUES.map((d) =>
     el(
@@ -192,12 +206,14 @@ function blocoAparencia(a) {
   );
 }
 
+/** Explica por que a cor de destaque não vale no alto contraste. */
 function dicaDestaque(tema) {
   return tema === 'contraste'
     ? 'No alto contraste a interface fica em preto e branco, então a cor de destaque não se aplica.'
     : 'A interface inteira se ajusta à cor, sempre com contraste de leitura garantido. O logo continua nas cores do Ecoa.';
 }
 
+/** Estilo de exibição global, mão dominante e tela de partida. */
 function blocoExibicao(a) {
   return grupo(
     'exibicao',
@@ -210,10 +226,12 @@ function blocoExibicao(a) {
   );
 }
 
+/** Grupo Voz: o conteúdo é redesenhado sozinho quando a lista de vozes muda. */
 function blocoVoz(a) {
   return grupo('voz', 'Voz', el('div', { id: 'voz-conteudo', style: 'display:grid;gap:var(--e5)' }, conteudoVoz(a)));
 }
 
+/** Aviso de falta de voz pt-BR (com dica para o sistema), seletor de voz, velocidade, tom e teste. */
 function conteudoVoz(a) {
   const situacao = voz.estadoVoz();
   const partes = [];
@@ -258,6 +276,7 @@ function renderizarVoz() {
   if (alvo) alvo.replaceChildren(...conteudoVoz(estado.obter().ajustes));
 }
 
+/** Vibração (só se o aparelho permite) e som de início da fala, com botão para ouvir. */
 function blocoToqueESom(a) {
   const temVibracao = vibracaoDisponivel();
   return grupo(
@@ -272,6 +291,7 @@ function blocoToqueESom(a) {
   );
 }
 
+/** Frase de abertura do topo das frases e a saudação pelo horário. */
 function blocoAbertura(abertura) {
   const campo = el('textarea', { class: 'campo', id: 'abertura-texto', name: 'abertura-texto', rows: '3', maxlength: '300' });
   campo.value = abertura.texto;
@@ -288,6 +308,7 @@ function blocoAbertura(abertura) {
 // Quais listas estão abertas, para continuarem abertas depois de redesenhar
 const listasAbertas = new Set();
 
+/** Cada lista vira um <details> com nome, opções editáveis, nova opção e apagar. */
 function blocoListas() {
   const { listas } = estado.obter();
   const itemLista = (l) => {
@@ -395,10 +416,12 @@ function blocoTextos(campo, rotuloItem) {
   );
 }
 
+/** Lê os campos da tela na ordem, para gravar a lista inteira de uma vez (definirTextos). */
 function textosAtuais(campo) {
   return [...vista.querySelectorAll(`[data-texto-de="${campo}"]`)].map((c) => c.value);
 }
 
+/** Ficha de emergência (só no aparelho) e frases da tela de emergência. */
 function blocoEmergencia() {
   const temFicha = fichaPreenchida();
   return grupo(
@@ -417,6 +440,7 @@ function blocoEmergencia() {
   );
 }
 
+/** Respostas prontas do atendente, microfone da conversa (se o navegador tem) e linha de apoio. */
 function blocoConversa(a) {
   return grupo(
     'conversa',
@@ -435,6 +459,7 @@ function blocoConversa(a) {
   );
 }
 
+/** Compartilhar por QR, link ou arquivo; ler QR com a câmera só aparece se o navegador consegue. */
 function blocoCompartilhar() {
   return grupo(
     'compartilhar',
@@ -459,6 +484,7 @@ function blocoPerfis() {
   );
 }
 
+/** Backup (exportar e importar), opção de incluir a ficha e restaurar as frases padrão. */
 function blocoFrases() {
   return grupo(
     'frases',
@@ -494,6 +520,7 @@ function blocoSobre() {
   );
 }
 
+/** Redesenha todos os grupos. Chamado ao entrar na rota e quando um backup troca tudo. */
 export function renderizarAjustes() {
   if (!vista) return;
   const dados = estado.obter();
@@ -520,6 +547,7 @@ export function renderizarAjustes() {
   });
 }
 
+/** Botões da tela: pelo id (ações únicas) ou pelos data-* (itens de listas e textos). */
 async function aoClicar(e) {
   const alvo = e.target.closest('button');
   if (!alvo) return;
@@ -651,6 +679,10 @@ async function aoClicar(e) {
   }
 }
 
+/**
+ * Importar backup: lê e valida o arquivo, mostra o que tem e só troca tudo depois de confirmar.
+ * Fotos vão para o IndexedDB e a ficha (se veio) para a chave própria dela.
+ */
 async function importar(e) {
   const arquivo = e.target.files?.[0];
   e.target.value = '';
@@ -673,6 +705,7 @@ async function importar(e) {
   }
 }
 
+/** Restaurar as frases padrão, depois de confirmar. As criadas pela pessoa ficam. */
 async function restaurar() {
   const sim = await confirmar({
     titulo: 'Restaurar as frases padrão?',
@@ -684,6 +717,7 @@ async function restaurar() {
   avisar(total ? `${total} ${total === 1 ? 'frase restaurada' : 'frases restauradas'}.` : 'As frases padrão já estavam completas.', { duracao: 3500 });
 }
 
+/** Mudanças que valem na hora (rádios, interruptores, seletores e faixas). */
 function aoMudar(e) {
   const { name, value, checked, type } = e.target;
   switch (name) {
@@ -755,11 +789,13 @@ function aoMudar(e) {
 // Um temporizador por campo: trocar de campo no meio da digitação não perde o que foi digitado
 const temporizadores = new Map();
 
+/** Grava depois de 400 ms sem digitar. */
 function salvarDepois(campo, acao) {
   clearTimeout(temporizadores.get(campo));
   temporizadores.set(campo, setTimeout(acao, 400));
 }
 
+/** Campos de texto: atualizam o valor mostrado das faixas e gravam com atraso. */
 function aoDigitar(e) {
   const { name, value, type } = e.target;
   if (type === 'range') {

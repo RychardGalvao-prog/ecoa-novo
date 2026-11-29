@@ -46,6 +46,7 @@ const consultaContraste = matchMedia('(prefers-contrast: more)');
 
 /* Aparência: tema, cor de destaque, escalas e mão dominante */
 
+/** Tema efetivo: "sistema" segue o aparelho, e pedir mais contraste no sistema vence o escuro. */
 function temaResolvido() {
   const { tema } = estado.obter().ajustes;
   if (tema !== 'sistema') return tema;
@@ -55,6 +56,11 @@ function temaResolvido() {
 
 let variaveisDestaque = [];
 
+/**
+ * Aplica tema, mão dominante, escalas e cor de destaque na raiz.
+ * O alto contraste ignora o destaque, para nunca perder o contraste AAA fixo.
+ * Também pinta a barra do navegador (theme-color) com o fundo do tema.
+ */
 function aplicarAparencia() {
   const { ajustes } = estado.obter();
   const tema = temaResolvido();
@@ -80,6 +86,7 @@ function aplicarAparencia() {
 consultaEscuro.addEventListener('change', aplicarAparencia);
 consultaContraste.addEventListener('change', aplicarAparencia);
 
+/** Passa ao voz.js a voz do perfil ativo (ou a geral), com velocidade e tom. */
 function aplicarVoz() {
   voz.definirPreferencias(estado.vozEfetiva());
 }
@@ -90,6 +97,7 @@ const anuncio = document.querySelector('#anuncio-fala');
 let ecoAtual = null;
 let textoFalado = '';
 
+/** Faixa sobre a doca: "Falando" com Parar enquanto fala, depois oferece levar a frase ao Palco. */
 function barraDeFala(falandoAgora) {
   return el(
     'div',
@@ -175,6 +183,7 @@ function resolverFrase(textoBruto, aoPronto) {
   resolverVariaveis(textoBruto, aoPronto);
 }
 
+/** Variáveis vazias: pergunta o valor uma vez ou fala sem o trecho, conforme a escolha da pessoa. */
 function resolverVariaveis(texto, aoPronto) {
   const faltam = estado.variaveisFaltando(texto);
   if (!faltam.length) {
@@ -204,6 +213,7 @@ function mostrarFrase(textoBruto, destino = 'palco') {
 
 let avisouSemVoz = false;
 
+/** Avisa quando não há voz pt-BR, com atalho para a ajuda de voz nos Ajustes. Uma vez só, salvo quando uma fala falha (forcar). */
 function avisarSemVoz(forcar = false) {
   const s = voz.estadoVoz();
   const semVoz = !s.suportada || (s.carregou && !s.temPortugues);
@@ -271,6 +281,7 @@ function doAtendenteParaPalco(texto) {
   location.replace('#palco');
 }
 
+/** Fechar uma camada: volta no histórico se ela foi aberta pelo app; se veio de link direto, vai ao início. */
 function fecharPalcoPedido() {
   if (entrouNoPalcoPeloApp) {
     entrouNoPalcoPeloApp = false;
@@ -289,12 +300,17 @@ const VISTAS = {
 
 let vistaAtual = null;
 
+/** Nome da rota pelo hash. Hash desconhecido cai no início. */
 function rotaAtual() {
   const nome = location.hash.replace('#', '');
   if (nome === 'palco' || nome === 'atendente' || nome === 'conversa') return nome;
   return VISTAS[nome] ? nome : 'inicio';
 }
 
+/**
+ * Mostra a vista ou a camada da rota atual e fecha as outras.
+ * Nas vistas, troca título, botão Voltar e cabeçalho e move o foco para o título (leitor de tela).
+ */
 function aplicarRota() {
   const rota = rotaAtual();
   if (rota === 'palco') {
@@ -383,6 +399,7 @@ window.addEventListener('hashchange', () => {
 
 /* Doca: respostas do perfil, faixa e coluna de ações da mão dominante */
 
+/** Mostra ou esconde a doca conforme a vista e atualiza a altura que o conteúdo reserva para ela. */
 function atualizarDoca() {
   const doca = document.querySelector('#doca');
   const config = VISTAS[vistaAtual] ?? VISTAS.inicio;
@@ -395,6 +412,7 @@ function atualizarDoca() {
 
 document.addEventListener('ecoa:faixa', atualizarDoca);
 
+/** Respostas rápidas da doca (grade 2x2 do perfil ativo). Tocar fala na hora, sem confirmação. */
 function renderizarRespostas() {
   const caixa = document.querySelector('#respostas');
   caixa.replaceChildren(
@@ -449,6 +467,10 @@ function renderizarAcoesDaDoca() {
 let alturaCheia = 0;
 let orientacao = '';
 
+/**
+ * Guarda a altura visível em --altura-visivel e marca .teclado-aberto quando um campo
+ * focado perde mais de 22% da altura. O CSS usa isso para esconder a doca e não cobrir o campo.
+ */
 function medirAltura() {
   const vv = window.visualViewport;
   const altura = vv ? vv.height : window.innerHeight;
@@ -464,6 +486,7 @@ function medirAltura() {
   medirDoca();
 }
 
+/** Altura real da doca em --altura-doca, para o conteúdo rolar até o fim sem ficar escondido. */
 function medirDoca() {
   const doca = document.querySelector('#doca');
   const altura = doca.hidden || getComputedStyle(doca).display === 'none' ? 0 : doca.offsetHeight;
@@ -477,6 +500,7 @@ document.addEventListener('focusout', () => setTimeout(medirAltura, 50));
 
 /* Início */
 
+/** Logo, ícones do cabeçalho, botões de emergência e a sombra que aparece ao rolar. */
 function montarCabecalho() {
   montarLogo(document.querySelector('#logo-cabecalho'), 'assets/brand/svg/ecoa-logo-horizontal.svg');
   // Em telas estreitas o rótulo some (fica o ícone) para caber a sirene; o aria-label continua
@@ -495,6 +519,7 @@ function montarCabecalho() {
   );
 }
 
+/** Abre os Ajustes já rolado e com foco no campo pedido (ex.: a variável que faltou). */
 function irParaAjustes(seletor) {
   location.hash = '#ajustes';
   requestAnimationFrame(() => {
@@ -512,6 +537,10 @@ function rotaInicial() {
   return estado.obter().ajustes.modoComunicacao === 'digitar' ? '#escrever' : '#inicio';
 }
 
+/**
+ * Liga tudo na ordem certa: aparência, telas (com os ganchos), redesenho por motivo,
+ * rota inicial, vozes, onboarding ou pacote do link, limpeza de fotos e service worker.
+ */
 function iniciar() {
   aplicarAparencia();
   aplicarVoz();

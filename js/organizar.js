@@ -7,6 +7,8 @@
 //     alça, o "soltar" se perdia e o arrasto ficava preso.
 //   - Um laço por quadro (requestAnimationFrame) rola a lista enquanto o dedo fica parado perto
 //     da borda, e reposiciona o item a cada quadro, então dá para levar uma frase do fim ao topo.
+//
+// Quem usa: telas/frases.js, no modo Organizar da lista de frases (destaques ou um contexto).
 
 import { semMovimento } from './animacoes.js';
 
@@ -27,6 +29,9 @@ function flip(itens, antes) {
 }
 
 /**
+ * Liga o arrastar pela alça. aoSoltar recebe os ids na nova ordem, só se a ordem mudou.
+ * O item já fica no lugar novo no DOM; quem chama só grava (estado.reordenar, motivo 'ordem').
+ *
  * @param {HTMLElement} lista  <ul> com <li data-id> e uma .alca em cada item
  * @param {{ aoSoltar: (ids: string[]) => void, rolagem: HTMLElement }} opcoes
  */

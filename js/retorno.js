@@ -1,12 +1,16 @@
 // Retorno ao toque: vibração leve e som discreto no início da fala.
 // O som é gerado com Web Audio (sem arquivo): dois toques curtos que descem de tom, como um eco.
+// Os dois são opcionais e ligados nos Ajustes. Quem usa: app.js (ao falar) e telas/ajustes.js
+// (para saber se o aparelho vibra e tocar uma amostra do som).
 
 let contexto = null;
 
+/** Nem todo navegador vibra (o Safari do iPhone, por exemplo, não tem navigator.vibrate). */
 export function vibracaoDisponivel() {
   return typeof navigator.vibrate === 'function';
 }
 
+/** Vibração curta de confirmação do toque, só se a pessoa ligou a opção. */
 export function vibrar(ligada) {
   if (!ligada || !vibracaoDisponivel()) return;
   try {
@@ -14,6 +18,10 @@ export function vibrar(ligada) {
   } catch {}
 }
 
+/**
+ * Cria o AudioContext uma vez só, na primeira fala.
+ * Criar antes de um toque deixaria o contexto suspenso no Chrome e no Safari.
+ */
 function obterContexto() {
   if (contexto) return contexto;
   const Classe = window.AudioContext || window.webkitAudioContext;
@@ -26,6 +34,7 @@ function obterContexto() {
   return contexto;
 }
 
+/** Um "plim" senoidal curto, com ataque e queda rápidos para não estalar. */
 function toque(ctx, inicio, frequencia, volume) {
   const oscilador = ctx.createOscillator();
   const ganho = ctx.createGain();

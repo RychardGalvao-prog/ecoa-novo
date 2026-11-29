@@ -1,4 +1,10 @@
 // Onboarding que monta o app: seis passos curtos, todos puláveis e editáveis depois nos Ajustes.
+// Passos: 1 boas-vindas (logo completo), 2 sobre você ({nome}, {curso}, agradecimento),
+// 3 jeito de se comunicar (define a tela de partida), 4 lugares (ordem dos contextos e fixadas),
+// 5 aparência e voz (aplicadas ao vivo), 6 resumo com miniatura do app e cartão de apresentação.
+// As respostas ficam num rascunho (r) e só são gravadas em finalizar(), exceto a aparência.
+// Também serve para "Refazer o onboarding" nos Ajustes: aí não mexe nas fixadas.
+// Quem usa: app.js (abre no primeiro uso e avisa o fim com aoTerminar, que leva à tela de partida).
 
 import * as estado from '../estado.js';
 import * as voz from '../voz.js';
@@ -7,6 +13,7 @@ import { montarLogo } from '../marca.js';
 import { entrarVista } from '../animacoes.js';
 import { AGRADECIMENTOS, FIXADAS_PADRAO } from '../frases-padrao.js';
 
+// Lugares do passo 4: cada um traz uma frase que entra nas fixadas do perfil geral
 const LUGARES = [
   { id: 'secretaria', nome: 'Secretaria', icone: 'identification-card', fixada: 'p-secretaria-4' },
   { id: 'biblioteca', nome: 'Biblioteca', icone: 'books', fixada: 'p-biblioteca-1' },
@@ -14,6 +21,7 @@ const LUGARES = [
   { id: 'social', nome: 'Com colegas', icone: 'chats-circle', fixada: 'p-social-2' },
 ];
 
+// Jeitos de se comunicar do passo 3 (ajustes.modoComunicacao)
 const MODOS = [
   { id: 'tocar', nome: 'Tocar em frases prontas', icone: 'hand-tap', dica: 'O app abre nas frases.' },
   { id: 'digitar', nome: 'Digitar o que quero dizer', icone: 'keyboard', dica: 'O app abre no Escrever, com suas frases fixadas como atalho.' },
@@ -28,15 +36,18 @@ let refazendo = false;
 let r; // respostas em andamento
 let originais; // valores antes do onboarding, para o Pular de cada passo
 
+/** Guarda os ganchos (falar e aoTerminar). Chamado uma vez pelo app.js. */
 export function iniciarOnboarding(g) {
   ganchos = g;
   caixa = document.querySelector('#onboarding');
 }
 
+/** O app.js usa para não mostrar a barra de fala nem avisos de voz por cima do onboarding. */
 export function onboardingAberto() {
   return Boolean(caixa && !caixa.hidden);
 }
 
+/** Valores atuais, para começar o rascunho (e para o Pular de cada passo voltar a eles). */
 function lerAtuais() {
   const d = estado.obter();
   return {
@@ -54,6 +65,7 @@ function lerAtuais() {
   };
 }
 
+/** Abre o onboarding por cima do app (que fica inert). refazendo: veio dos Ajustes. */
 export function mostrarOnboarding({ refazendo: refazer = false } = {}) {
   refazendo = refazer;
   r = lerAtuais();
@@ -67,6 +79,7 @@ export function mostrarOnboarding({ refazendo: refazer = false } = {}) {
 
 /* Partes comuns */
 
+/** Grupo de opções em botões (rádio), com legenda para o leitor de tela. */
 function segmentado(nome, legenda, opcoes, atual, aoMudar) {
   const fs = el(
     'fieldset',
@@ -91,6 +104,7 @@ function campoTexto(id, rotulo, valor, atributos, aoMudar) {
   return el('div', {}, el('label', { class: 'rotulo', for: id }, rotulo), entrada);
 }
 
+/** Topo dos passos: voltar, barra de progresso (só visual) e Pular. O passo atual vai em texto oculto. */
 function topo() {
   const segmentos = Array.from({ length: TOTAL }, (_, i) => el('span', { class: `ob-segmento${i < passo ? ' ob-segmento--feito' : ''}` }));
   return el(
@@ -314,6 +328,7 @@ function passoAparencia() {
   ];
 }
 
+/** Lugares marcados, mais o "Outro lugar" digitado (vira um contexto novo ao finalizar). */
 function lugaresEscolhidos() {
   const escolhidos = LUGARES.filter((l) => r.lugares.has(l.id));
   if (r.outroLugar.trim()) escolhidos.push({ id: 'outro', nome: r.outroLugar.trim(), icone: 'map-pin' });
@@ -372,6 +387,7 @@ function passoPronto() {
 
 const PASSOS = { 1: passoComeco, 2: passoSobreVoce, 3: passoModo, 4: passoLugares, 5: passoAparencia, 6: passoPronto };
 
+/** Desenha o passo atual e põe o foco no título, para o leitor de tela anunciar o passo. */
 function desenhar() {
   const miolo = el('div', { class: 'onboarding-miolo' }, passo > 1 ? topo() : null, ...PASSOS[passo]());
   caixa.replaceChildren(miolo);
@@ -383,6 +399,10 @@ function desenhar() {
 
 /* Fim: grava tudo de uma vez */
 
+/**
+ * Pulou tudo: só marca o onboarding como feito. Senão grava nome, curso, agradecimento,
+ * modo, apresentação, ordem dos contextos e fixadas iniciais num atualizar() só (motivo 'tudo').
+ */
 function finalizar({ pulouTudo }) {
   if (!pulouTudo) {
     const lugares = lugaresEscolhidos();

@@ -1,6 +1,11 @@
 // Cor: contraste WCAG e paleta gerada a partir da cor de destaque do usuário.
 // Funções puras (rodam também no Node, para o verificador de contraste).
+// A paleta gerada garante AA na interface e AAA no texto das frases, em claro e escuro.
+// O alto contraste não usa esta paleta: tem cores fixas em tokens.css.
+// Quem usa: app.js (aplica a paleta), telas/ajustes.js (lista de destaques) e
+// ferramentas/verificar-contraste.mjs.
 
+/** Converte "#rgb" ou "#rrggbb" em [r, g, b] de 0 a 255. */
 export function hexParaRgb(hex) {
   let h = hex.replace('#', '').trim();
   if (h.length === 3) h = [...h].map((c) => c + c).join('');
@@ -8,10 +13,12 @@ export function hexParaRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** Converte [r, g, b] em "#rrggbb", arredondando e limitando cada canal. */
 export function rgbParaHex([r, g, b]) {
   return '#' + [r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
 }
 
+/** Luminância relativa da cor, pela fórmula da WCAG 2. */
 export function luminancia(hex) {
   const [r, g, b] = hexParaRgb(hex).map((v) => {
     const c = v / 255;
@@ -20,6 +27,7 @@ export function luminancia(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** Razão de contraste WCAG entre duas cores (de 1 a 21). AA pede 4.5, AAA pede 7. */
 export function contraste(a, b) {
   const [l1, l2] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
   return (l1 + 0.05) / (l2 + 0.05);
@@ -48,6 +56,7 @@ function melhorTexto(fundo, candidatas) {
   return candidatas.reduce((melhor, c) => (contraste(c, fundo) > contraste(melhor, fundo) ? c : melhor));
 }
 
+/** Aceita só "#rgb" ou "#rrggbb": a cor vem do seletor ou de um backup externo. */
 export function corValida(valor) {
   return typeof valor === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(valor.trim());
 }

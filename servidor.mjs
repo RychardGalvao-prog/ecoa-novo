@@ -4,6 +4,8 @@
 // Aplica os mesmos cabeçalhos do vercel.json (CSP, Permissions-Policy, cache do service worker...),
 // para que os testes locais rodem nas mesmas regras de produção. A pasta testes/ (que não vai
 // para o ar) fica sem CSP, porque a página de teste do eco usa script inline.
+// Também comprime texto com gzip, como a Vercel, e recusa caminhos fora da pasta do projeto.
+// Só para desenvolvimento e testes: em produção quem serve é a Vercel.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';

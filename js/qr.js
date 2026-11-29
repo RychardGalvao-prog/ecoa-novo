@@ -21,6 +21,8 @@
 //      máscara 0x5412) e, da versão 7 em diante, a de versão (BCH 18,6).
 //
 // Convenção interna: modulos[y][x], com y = linha e x = coluna.
+//
+// Quem usa: telas/pacotes.js (QR do link de pacote, desenhado como SVG) e ferramentas/testar-qr.mjs.
 
 // Ordem dos níveis nas tabelas abaixo e bits do nível na informação de formato.
 const INDICE_NIVEL = { L: 0, M: 1, Q: 2, H: 3 };

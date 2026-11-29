@@ -8,6 +8,10 @@
 //
 // Com prefers-reduced-motion nada se move: o cartão só troca de cor e contorno
 // (classe .falando, estilizada em css/animacoes.css).
+// O app usa a variação 'arcos'; as outras ficam para comparar na página testes/eco.html.
+//
+// Quem usa: app.js (eco do cartão e entrada das vistas), palco.js e telas/atendente.js (eco do Palco),
+// interface.js (folha inferior), organizar.js e telas/onboarding.js.
 
 import { obterOndas } from './marca.js';
 
@@ -19,10 +23,12 @@ let variante = 'arcos';
 let ondas = null;
 obterOndas().then((o) => (ondas = o)).catch(() => {});
 
+/** Troca a variação do eco (só a página de teste usa). */
 export function definirVarianteEco(nome) {
   variante = nome;
 }
 
+/** Variação do eco em uso. */
 export function varianteEco() {
   return variante;
 }
@@ -35,10 +41,12 @@ export function forcarSemMovimento(ligado) {
   document.documentElement.classList.toggle('sem-movimento', ligado);
 }
 
+/** Diz se o movimento deve ser evitado: preferência do sistema ou simulação da página de teste. */
 export function semMovimento() {
   return movimentoForcadoDesligado || consultaMovimento.matches;
 }
 
+/** Camada fixa por cima de tudo onde vivem os ecos soltos (fora dos cartões). aria-hidden: é só visual. */
 function camada() {
   let el = document.querySelector('.camada-eco');
   if (!el) {
@@ -50,6 +58,7 @@ function camada() {
   return el;
 }
 
+/** Um SVG com os dois arcos do símbolo oficial, recortados pela caixa dos arcos. */
 function criarArcos() {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', ondas.caixa);
@@ -64,6 +73,7 @@ function criarArcos() {
   return { svg, perto, longe };
 }
 
+/** Tira o elemento do DOM quando todas as animações dele acabam (ou são canceladas). */
 function removerAoFim(el, animacoes) {
   Promise.all(animacoes.map((a) => a.finished))
     .catch(() => {})
@@ -209,6 +219,7 @@ function arcoSolto(tipo) {
   return svg;
 }
 
+/** Quatro peças (perto e longe, para cada lado). O lado esquerdo é espelhado com scale negativo em X. */
 function pulsoPalco(palco) {
   if (!ondas) return;
   const alvo = palco.querySelector('.palco-eco');
@@ -247,6 +258,10 @@ function pulsoPalco(palco) {
   pecas.forEach((peca, i) => removerAoFim(peca, [animacoes[i]]));
 }
 
+/**
+ * Eco do Palco e do "mostrar ao atendente": pulsos do centro enquanto a fala dura.
+ * Devolve { parar }. Sem movimento, fica só a classe .falando (troca de cor).
+ */
 export function iniciarEcoPalco(palco) {
   palco.classList.add('falando');
   let intervalo = 0;

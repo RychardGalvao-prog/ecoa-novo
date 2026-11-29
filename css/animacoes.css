@@ -1,5 +1,8 @@
-/* Animações e estado de fala. Só transform e opacity se movem. */
+/* Animações e estado de fala. Só transform e opacity se movem.
+   O eco (js/animacoes.js) desenha os arcos do símbolo oficial; aqui ficam as cores, as camadas
+   e o estado .falando. Sem movimento (prefers-reduced-motion), a fala vira só cor e contorno. */
 
+/* Ecos soltos: camada fixa por cima do app, que não recebe toque nem rola */
 .camada-eco {
   position: fixed;
   inset: 0;
@@ -35,6 +38,7 @@
   fill: color-mix(in srgb, var(--cor-sobre-voz) 55%, var(--cor-voz));
 }
 
+/* Arcos dos ecos: crescem a partir da borda esquerda do próprio desenho */
 .eco svg {
   display: block;
   width: 100%;
@@ -56,6 +60,7 @@
   fill: var(--cor-eco-2);
 }
 
+/* Variação B: anéis que copiam o contorno do cartão */
 .eco--contorno {
   border: var(--linha-forte) solid var(--cor-eco-1);
   opacity: 0;
@@ -153,7 +158,7 @@
   }
 }
 
-/* Palco */
+/* Palco e "mostrar ao atendente": os arcos nascem do centro, atrás da frase */
 .palco-eco {
   position: absolute;
   inset: 0;
@@ -188,6 +193,7 @@
   animation: none;
 }
 
+/* Movimento reduzido: tudo instantâneo e nada se desloca */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

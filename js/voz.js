@@ -2,6 +2,10 @@
 // Cuida de: vozes que chegam depois (voiceschanged), navegadores sem nenhuma voz
 // (alguns iOS, Brave com proteção contra rastreamento), fala só depois de um toque,
 // o corte de falas longas no Chrome e onend que nunca dispara.
+// Escolha da voz: a do perfil (ou a geral dos Ajustes); sem escolha, a melhor pt-BR do aparelho.
+// Quem usa: app.js (fala geral), palco.js, telas/atendente.js, telas/emergencia.js,
+// telas/onboarding.js, telas/perfis.js e telas/ajustes.js (lista de vozes e dicas).
+// destaque.js só consulta vozEmUso() para lembrar se aquela voz manda o evento boundary.
 
 const sintese = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window ? window.speechSynthesis : null;
 const eventos = new EventTarget();
@@ -11,6 +15,7 @@ let carregou = false;
 let preferencias = { vozURI: null, velocidade: 1, tom: 1 };
 let falaAtual = null;
 
+/** Aceita "pt", "pt-BR", "pt_PT" e variações de caixa. */
 function ehPortugues(voz) {
   return voz.lang?.toLowerCase().replace('_', '-').startsWith('pt');
 }
@@ -19,6 +24,7 @@ function ehPortuguesBrasil(voz) {
   return voz.lang?.toLowerCase().replace('_', '-') === 'pt-br';
 }
 
+/** Lê a lista atual de vozes. Lista vazia é ignorada: no Chrome ela chega vazia no início. */
 function lerVozes() {
   if (!sintese) return;
   const lista = sintese.getVoices();
@@ -64,10 +70,12 @@ if (sintese) {
   sintese.addEventListener?.('voiceschanged', lerVozes);
 }
 
+/** Avisa quando a lista de vozes muda (os Ajustes redesenham o seletor de voz). */
 export function aoMudarVozes(funcao) {
   eventos.addEventListener('vozes', funcao);
 }
 
+/** Resumo para os avisos: tem síntese, já carregou, tem voz em português, tem pt-BR. */
 export function estadoVoz() {
   return {
     suportada: Boolean(sintese),
@@ -84,10 +92,12 @@ export function listarVozes() {
   return [...vozes].sort((a, b) => pontuar(a) - pontuar(b) || a.name.localeCompare(b.name));
 }
 
+/** Voz, velocidade e tom em uso. Chamado pelo app.js sempre que o perfil ou os Ajustes mudam. */
 export function definirPreferencias({ vozURI, velocidade, tom }) {
   preferencias = { vozURI, velocidade: Number(velocidade) || 1, tom: Number(tom) || 1 };
 }
 
+/** A voz escolhida pela pessoa, se ainda existir; senão a pt-BR padrão, a local, ou qualquer português. */
 function escolherVoz() {
   if (preferencias.vozURI) {
     const escolhida = vozes.find((v) => v.voiceURI === preferencias.vozURI);
@@ -103,10 +113,12 @@ function escolherVoz() {
   );
 }
 
+/** Diz se há uma fala em andamento. */
 export function falando() {
   return Boolean(falaAtual);
 }
 
+/** Interrompe a fala atual e avisa quem esperava por ela (aoTerminar). */
 export function parar() {
   if (!sintese) return;
   const atual = falaAtual;
@@ -115,17 +127,16 @@ export function parar() {
   atual?.terminar();
 }
 
-/**
- * Fala o texto. Deve ser chamada direto do evento de toque (exigência do iOS).
- * aoTerminar é chamada uma única vez: no fim, no erro, ao ser interrompida ou pelo tempo limite.
- * Sem voz disponível, chama aoTerminar logo e devolve false.
- */
 /** voiceURI da voz que será usada agora (ou null para a voz padrão do sistema). */
 export function vozEmUso() {
   return escolherVoz()?.voiceURI ?? null;
 }
 
 /**
+ * Fala o texto. Deve ser chamada direto do evento de toque (exigência do iOS).
+ * aoTerminar é chamada uma única vez: no fim, no erro, ao ser interrompida ou pelo tempo limite.
+ * Sem voz disponível, chama aoTerminar logo e devolve false.
+ *
  * Opções além de aoIniciar e aoTerminar:
  *   velocidade, volume  sobrepõem a preferência (a emergência fala mais devagar e no volume máximo)
  *   aoPalavra(i)        evento boundary de palavra, com a posição no texto (destaque da palavra)

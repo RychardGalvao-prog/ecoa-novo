@@ -1,7 +1,11 @@
 /* Tokens do Ecoa: fontes, escalas e as três paletas de tema.
    As cores semânticas (--cor-*) são o que a interface usa. A cor de destaque
-   escolhida pelo usuário sobrescreve essas variáveis em js/cor.js. */
+   escolhida pelo usuário sobrescreve essas variáveis em js/cor.js.
+   O tema vem em data-tema no <html>, aplicado antes da primeira pintura por js/tema-inicial.js.
+   Os pares de cor são conferidos por ferramentas/verificar-contraste.mjs (AA na interface, AAA nas frases). */
 
+/* Fontes locais, subconjuntadas em woff2 (zero recurso externo).
+   swap: o texto aparece na fonte do sistema enquanto a fonte chega, sem tela em branco. */
 @font-face {
   font-family: 'Atkinson Hyperlegible Next';
   src: url('../assets/fontes/atkinson-hyperlegible-next.woff2') format('woff2');
@@ -36,6 +40,7 @@
   /* Escala tipográfica, razão 1,25 a partir de 20px */
   --t-legenda: calc(1rem * var(--escala-texto));
   --t-corpo: calc(1.125rem * var(--escala-texto));
+  /* Texto das frases: nunca menos de 20px no tamanho normal */
   --t-frase: calc(1.25rem * var(--escala-texto));
   --t-destaque: calc(1.5625rem * var(--escala-texto));
   --t-titulo: calc(1.953rem * var(--escala-texto));
@@ -45,6 +50,7 @@
   --toque: calc(3rem * var(--escala-toque));
   --toque-folgado: calc(3.5rem * var(--escala-toque));
 
+  /* Espaçamentos */
   --e1: 0.25rem;
   --e2: 0.5rem;
   --e3: 0.75rem;
@@ -62,17 +68,20 @@
   --linha: 2px;
   --linha-forte: 3px;
 
+  /* Movimento: a curva de saída é a do eco e das entradas de tela */
   --curva-saida: cubic-bezier(0.16, 0.84, 0.3, 1);
   --curva-padrao: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-rapida: 140ms;
   --dur-media: 240ms;
   --dur-eco: 960ms;
 
+  /* Áreas seguras do aparelho (entalhe, barra de gestos) */
   --seguro-topo: env(safe-area-inset-top, 0px);
   --seguro-base: env(safe-area-inset-bottom, 0px);
   --seguro-esq: env(safe-area-inset-left, 0px);
   --seguro-dir: env(safe-area-inset-right, 0px);
 
+  /* Coluna de leitura em telas largas */
   --largura-max: 40rem;
 }
 
@@ -102,6 +111,7 @@
   --cor-tom-claro: #99b19d;
   --cor-sobre-tom-claro: #0b2015;
 
+  /* Lima: reservado para a fala (cartão falando, palavra falada) e para o foco */
   --cor-voz: #d4f25a;
   --cor-sobre-voz: #15402a;
   --cor-foco: #d4f25a;
@@ -112,6 +122,7 @@
   --cor-eco-1: #40684c;
   --cor-eco-2: #86a28a;
 
+  /* Cores do logo: marca.js troca o fill oficial dos caminhos por estas variáveis */
   --logo-1: #15402a;
   --logo-2: #40684c;
   --logo-3: #86a28a;
@@ -189,10 +200,12 @@
   --cor-eco-1: #fff;
   --cor-eco-2: #fff;
 
+  /* Logo monocromático, como o ecoa-simbolo-mono.svg */
   --logo-1: #fff;
   --logo-2: #fff;
   --logo-3: #fff;
 
+  /* Linhas mais grossas: o contorno substitui as diferenças de tom */
   --linha: 3px;
   --linha-forte: 4px;
 }

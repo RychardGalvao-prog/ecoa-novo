@@ -8,6 +8,7 @@
 //   v3 (Fase 3) listas de lacuna, respostas do atendente, frases de emergência, linha de apoio
 // A ficha de emergência NÃO fica aqui: mora em js/emergencia-dados.js, fora do backup padrão.
 // Testes: node ferramentas/testar-migracao.mjs (dados reais das Fases 1 e 2).
+// Quem usa: armazenamento.js (migrar ao carregar e ao importar) e estado.js (dados iniciais e perfis novos).
 
 import {
   CATEGORIAS,
@@ -29,6 +30,7 @@ export const VERSAO_ESQUEMA = 3;
 const ESTILOS = ['grade', 'lista', 'icones', 'grande'];
 const TONS = ['escuro', 'medio', 'claro', 'contorno'];
 
+/** Lido só ao criar os dados iniciais. No Node (testes) não há matchMedia. */
 function prefereMenosMovimento() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -57,6 +59,7 @@ function listasIniciais() {
   return LISTAS_PADRAO.map((l) => ({ id: l.id, nome: l.nome, icone: l.icone, opcoes: l.opcoes.map((texto, i) => ({ id: `${l.id}-${i + 1}`, texto })) }));
 }
 
+/** Textos editáveis (respostas do atendente, frases de emergência) com id estável. */
 function textosComId(textos, prefixo) {
   return textos.map((texto, i) => ({ id: `${prefixo}-${i + 1}`, texto }));
 }
@@ -66,10 +69,12 @@ function ajustesIniciais() {
   return { ...AJUSTES_PADRAO, vibracao: !prefereMenosMovimento() };
 }
 
+/** Perfil no formato do esquema. Copia as listas para o perfil novo não dividir array com outro. */
 export function perfilNovo({ id, nome, icone = 'user-circle', fixadas = [], respostas = RESPOSTAS_DOCA_PADRAO, voz = null }) {
   return { id, nome, icone, fixadas: [...fixadas], respostas: [...respostas], voz };
 }
 
+/** Dados de quem abre o app pela primeira vez (ou depois de apagar tudo). */
 export function dadosIniciais() {
   const agora = new Date().toISOString();
   return {
@@ -151,6 +156,7 @@ const MIGRACOES = {
   },
 };
 
+/** Erro com mensagem pronta para mostrar à pessoa ao importar um backup. */
 export class ErroDeDados extends Error {}
 
 /* Validação: dados vêm do localStorage ou de arquivos de terceiros, então nada é confiado */
@@ -160,6 +166,7 @@ function nomeDeIcone(valor, padrao) {
   return typeof valor === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(valor) ? valor : padrao;
 }
 
+/** Número dentro do intervalo; fora dele (ou não número), o padrão. */
 function numeroEntre(valor, minimo, maximo, padrao) {
   const n = Number(valor);
   return Number.isFinite(n) && n >= minimo && n <= maximo ? n : padrao;
@@ -177,6 +184,7 @@ function texto(valor, maximo = 500) {
   return typeof valor === 'string' ? valor.slice(0, maximo) : '';
 }
 
+/** Voz própria do perfil. null quer dizer "usar a voz geral dos Ajustes". */
 function vozValida(v) {
   if (!v || typeof v !== 'object') return null;
   return {
@@ -301,6 +309,10 @@ function normalizar(d) {
   };
 }
 
+/**
+ * Leva qualquer versão antiga para a atual e normaliza. Lança ErroDeDados se não for backup
+ * do Ecoa ou se veio de uma versão mais nova (não dá para voltar o esquema sem perder dados).
+ */
 export function migrar(dados) {
   if (!dados || typeof dados !== 'object' || !Array.isArray(dados.frases)) {
     throw new ErroDeDados('Este arquivo não parece ser um backup do Ecoa.');

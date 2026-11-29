@@ -1,5 +1,6 @@
 // Confere o contraste WCAG dos pares de cor usados na interface, nos três temas.
 // Uso: node ferramentas/verificar-contraste.mjs
+// Lê as cores de css/tokens.css e mede com js/cor.js (a mesma conta usada para a cor de destaque).
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { contraste } from '../js/cor.js';

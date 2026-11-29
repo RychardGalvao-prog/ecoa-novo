@@ -6,6 +6,9 @@
 //   - grade de frases com hierarquia: fixadas em destaque, longas na largura toda
 //   - modo Organizar: arrastar pela alça ou mover com setas (alternativa acessível)
 // Tocar fala (com eco); segurar ou "⋮" abre as ações da frase.
+//
+// Quem usa: app.js (iniciar, redesenhar, texto inicial para o Palco e a doca, saudação),
+// telas/dialogos.js (textoInicial nas ações da abertura) e telas/ajustes.js (lista ESTILOS).
 
 import * as estado from '../estado.js';
 import { el, icone, ligarToqueLongo, abrirDialogo, fecharAoTocarFora } from '../interface.js';
@@ -20,6 +23,7 @@ let ganchos;
 // Um observador só para a máscara dos contextos; cada redesenho troca o alvo
 let observadorTrilho = null;
 
+/** Estilos de exibição das frases. O CSS lê data-estilo na grade (ver telas.css). */
 export const ESTILOS = [
   { id: 'grade', nome: 'Grade', icone: 'squares-four' },
   { id: 'lista', nome: 'Lista', icone: 'list' },
@@ -27,6 +31,7 @@ export const ESTILOS = [
   { id: 'grande', nome: 'Texto grande', icone: 'text-aa' },
 ];
 
+/** Saudação conforme a hora do aparelho. */
 export function saudacaoDoHorario(data = new Date()) {
   const hora = data.getHours();
   if (hora >= 5 && hora < 12) return 'Bom dia!';
@@ -67,6 +72,10 @@ export function textoInicial() {
   return { texto: textoAbertura() };
 }
 
+/**
+ * Liga os eventos da tela uma vez só, por delegação na vista inteira: a tela é redesenhada
+ * muitas vezes e os botões mudam, mas os ouvintes ficam. Chamado pelo app.js com os ganchos.
+ */
 export function iniciarFrases(g) {
   ganchos = g;
   vista = document.querySelector('#vista-frases');
@@ -158,6 +167,7 @@ export function iniciarFrases(g) {
   renderizarFrases();
 }
 
+/** Troca a aba de contexto. Com teclado, o foco segue a aba (padrão ARIA de abas). */
 function escolherCategoria(id, { focar }) {
   if (id === categoriaAtual) return;
   categoriaAtual = id;
@@ -174,6 +184,7 @@ function escolherCategoria(id, { focar }) {
   if (caixa.top < area.top) trilho.scrollIntoView({ block: 'start' });
 }
 
+/** Só a aba ativa entra no Tab (tabindex 0); as outras se alcançam pelas setas. */
 function atualizarAbas() {
   for (const aba of vista.querySelectorAll('[role="tab"]')) {
     const ativa = aba.dataset.categoria === categoriaAtual;
@@ -192,13 +203,13 @@ function textoComVariaveis(texto) {
   const saida = [];
   partes.forEach((p, i) => {
     if (p.tipo === 'texto') {
-      // A pontua\u00e7\u00e3o logo depois de uma lacuna j\u00e1 foi junto com ela (ver abaixo)
+      // A pontuação logo depois de uma lacuna já foi junto com ela (ver abaixo)
       saida.push(partes[i - 1]?.tipo === 'lacuna' ? p.valor.replace(/^[?!.,;:]+/, '') : p.valor);
       return;
     }
     if (p.tipo === 'lacuna') {
       const pontuacao = partes[i + 1]?.tipo === 'texto' ? (partes[i + 1].valor.match(/^[?!.,;:]+/)?.[0] ?? '') : '';
-      // Tra\u00e7o e pontua\u00e7\u00e3o num bloco s\u00f3: o "?" nunca fica sozinho na linha de baixo
+      // Traço e pontuação num bloco só: o "?" nunca fica sozinho na linha de baixo
       saida.push(
         el(
           'span',
@@ -219,6 +230,7 @@ function textoComVariaveis(texto) {
   return saida;
 }
 
+/** Rótulo do estilo Ícones: o texto curto escolhido ou as quatro primeiras palavras. */
 function textoCurtoDe(frase) {
   if (frase.textoCurto) return frase.textoCurto;
   const limpo = estado.textoVisivel(frase.texto);
@@ -270,6 +282,7 @@ function cartaoFrase(frase, { destaque = false, larga = false, comIconeDoContext
   );
 }
 
+/** Grade de cartões; data-estilo escolhe o layout no CSS. */
 function grade(itens, rotulo, estilo) {
   return el('ul', { class: 'grade-frases', 'data-estilo': estilo, 'aria-label': rotulo }, itens);
 }
@@ -294,17 +307,20 @@ function hidratarFotos(raiz) {
   }
 }
 
+/** Frase longa ocupa a largura toda na grade, para não virar uma coluna estreita de texto. */
 function deveSerLarga(frase, estilo, limite) {
   return estilo === 'grade' && frase.texto.length > limite;
 }
 
 /* Organizar: lista simples com alça e setas */
 
+/** Nos Destaques organiza as fixadas do perfil; num contexto, as frases dele. */
 function frasesParaOrganizar() {
   if (categoriaAtual === DESTAQUES) return estado.perfilAtivo().fixadas.map((id) => estado.frasePorId(id)).filter(Boolean);
   return estado.obter().frases.filter((f) => f.categoria === categoriaAtual);
 }
 
+/** Linha do Organizar: alça para arrastar e setas para quem não arrasta (teclado, leitor de tela). */
 function itemOrganizar(frase, posicao, total) {
   const texto = estado.textoVisivel(frase.texto);
   return el(
@@ -341,6 +357,10 @@ function escopoOrdem() {
   return categoriaAtual === DESTAQUES ? DESTAQUES : categoriaAtual;
 }
 
+/**
+ * Cliques no modo Organizar: Pronto, setas de mover e abas. Tocar num cartão não fala aqui.
+ * Depois de mover, o foco segue a frase e a nova posição é anunciada ao leitor de tela.
+ */
 function tratarCliqueOrganizando(e) {
   if (e.target.closest('[data-pronto]')) {
     organizando = false;
@@ -372,6 +392,7 @@ function tratarCliqueOrganizando(e) {
   anuncio.textContent = `Posição ${para + 1} de ${ids.length}.`;
 }
 
+/** Painel no modo Organizar: aviso, botão Pronto e a lista com arrastar (organizar.js). */
 function renderizarOrganizar(painel) {
   const frases = frasesParaOrganizar();
   const lista = el('ul', { class: 'lista-organizar', 'aria-label': 'Frases para organizar' }, frases.map((f, i) => itemOrganizar(f, i, frases.length)));
@@ -398,6 +419,10 @@ function renderizarOrganizar(painel) {
   );
 }
 
+/**
+ * Desenha só o painel de frases da aba atual. Nos Destaques: fixadas do perfil, mais usadas
+ * e Nova frase. Num contexto: as fixadas dele primeiro, depois as outras.
+ */
 function renderizarPainel() {
   const painel = vista.querySelector('#painel-frases');
   if (organizando) {
@@ -463,12 +488,14 @@ function renderizarPainel() {
   hidratarFotos(painel);
 }
 
+/** Esmaece as pontas do trilho de contextos quando há abas escondidas para aquele lado. */
 function atualizarMascaraTrilho(trilho) {
   const fim = trilho.scrollWidth - trilho.clientWidth;
   trilho.classList.toggle('tem-mais-esquerda', trilho.scrollLeft > 4);
   trilho.classList.toggle('tem-mais-direita', trilho.scrollLeft < fim - 4);
 }
 
+/** Topo da tela: pílula do perfil ativo (abre o seletor) e botão Conversar. */
 function blocoPerfil() {
   const perfil = estado.perfilAtivo();
   return el(
@@ -501,6 +528,7 @@ function blocoPerfilCompacto() {
   );
 }
 
+/** Cartão de apresentação (nome, curso, texto) ou frase de abertura com saudação. Tocar fala. */
 function blocoInicial() {
   const dados = estado.obter();
   const botaoMais = el(
@@ -544,6 +572,7 @@ function blocoInicial() {
   );
 }
 
+/** Campo de escrever rápido, só no modo de comunicação "os dois". Enviar fala na hora. */
 function blocoEscreverRapido() {
   return el(
     'form',
@@ -562,6 +591,10 @@ function blocoEscreverRapido() {
   );
 }
 
+/**
+ * Redesenha a tela inteira (topo, abertura, abas e painel). Chamado pelo app.js quando o
+ * motivo da mudança afeta as frases. Guarda a rolagem do trilho de abas para não pular.
+ */
 export function renderizarFrases() {
   const dados = estado.obter();
   const rolagemTrilho = vista.querySelector('.trilho')?.scrollLeft ?? 0;
@@ -625,6 +658,7 @@ export function renderizarFrases() {
 
 /* Folha de exibição: estilo, escopo e organizar */
 
+/** Folha Exibição: estilo das frases (num contexto ou em todos), Organizar e Compartilhar contexto. */
 function abrirExibicao() {
   const dialogo = document.querySelector('#dialogo-extra');
   const ehDestaques = categoriaAtual === DESTAQUES;

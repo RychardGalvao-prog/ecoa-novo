@@ -4,6 +4,9 @@
 // - "Virar" leva a mesma frase para o modo "mostrar ao atendente" (virada 180°).
 // - A palavra falada acende (js/destaque.js), quando a voz manda o evento boundary.
 // - Com a apresentação, mostra nome grande, curso e texto (proporções em em).
+//
+// O resto do app fica inert enquanto o Palco está aberto, e o foco volta ao ponto de origem ao fechar.
+// Quem usa: app.js, pela rota #palco (a partir do cartão, da barra de fala, da doca, do Escrever e da apresentação).
 
 import { ajustarAoEspaco } from './ajuste-texto.js';
 import { iniciarEcoPalco } from './animacoes.js';
@@ -22,6 +25,7 @@ let aoFecharPedido = () => {};
 let aoVirarPedido = () => {};
 let comApresentacao = false;
 
+/** Reajusta a fonte no próximo quadro, juntando vários eventos de tamanho num cálculo só. */
 function reajustar() {
   cancelAnimationFrame(quadroPendente);
   quadroPendente = requestAnimationFrame(() => {
@@ -29,6 +33,7 @@ function reajustar() {
   });
 }
 
+/** Liga os botões e os observadores de tamanho. Chamado uma vez pelo app.js ao iniciar. */
 export function iniciarPalco({ aoFechar, aoVirar, aoConversar }) {
   aoVirarPedido = aoVirar ?? (() => {});
   palco = document.querySelector('#palco');
@@ -62,6 +67,7 @@ export function iniciarPalco({ aoFechar, aoVirar, aoConversar }) {
 
 let fraseFalada = '';
 
+/** Fala a frase do Palco, com o eco saindo do centro. Chamado ao tocar na área ou ao abrir com falarAoAbrir. */
 function falarNoPalco() {
   eco?.parar();
   const frase = fraseFalada;
@@ -95,6 +101,7 @@ function nosDoTexto(frase) {
     });
 }
 
+/** Uma linha da apresentação (nome, curso ou texto), com a classe que define a proporção. */
 function linha(classe, conteudo) {
   const span = document.createElement('span');
   span.className = classe;
@@ -137,6 +144,7 @@ export function abrirPalco(conteudo, { falarAoAbrir = false } = {}) {
   if (falarAoAbrir) falarNoPalco();
 }
 
+/** Fecha o Palco, para a fala e devolve o foco ao elemento que o abriu. */
 export function fecharPalco() {
   if (!palco || palco.hidden) return;
   eco?.parar();
@@ -148,6 +156,7 @@ export function fecharPalco() {
   if (focoAnterior?.isConnected) focoAnterior.focus({ preventScroll: true });
 }
 
+/** Usado pelo app.js nas rotas e para não mostrar a barra de fala por cima do Palco. */
 export function palcoAberto() {
   return palco && !palco.hidden;
 }

@@ -1,4 +1,8 @@
 // Perfis por contexto: cada um tem fixadas, as quatro respostas da doca e, se quiser, voz própria.
+// Ex.: "Dia de prova" com Espera e Repete? na doca, ou "RU" com as frases do restaurante.
+// Trocar de perfil muda os destaques, a doca e a voz de uma vez (estado.trocarPerfil).
+// Folhas usam o #dialogo-extra. Quem usa: app.js (rota #perfis e o gancho abrirSeletorDePerfil,
+// chamado pela pílula de perfil da tela de frases).
 
 import * as estado from '../estado.js';
 import * as voz from '../voz.js';
@@ -9,6 +13,7 @@ let vista;
 let dialogo;
 let ganchos;
 
+// Nomes falados dos ícones de perfil, para o leitor de tela no seletor de ícone
 const NOMES_ICONES_PERFIL = {
   'user-circle': 'Pessoa',
   exam: 'Prova',
@@ -22,6 +27,7 @@ const NOMES_ICONES_PERFIL = {
   'map-pin': 'Lugar',
 };
 
+/** Liga os botões da tela Perfis por delegação. Chamado uma vez pelo app.js. */
 export function iniciarPerfis(g) {
   ganchos = g;
   vista = document.querySelector('#vista-perfis');
@@ -41,11 +47,13 @@ export function iniciarPerfis(g) {
   });
 }
 
+/** Troca o perfil e confirma na faixa da doca. */
 function trocar(id) {
   estado.trocarPerfil(id);
   avisar(`Perfil: ${estado.perfilAtivo().nome}.`, { duracao: 2500 });
 }
 
+/** Linhas do resumo no cartão do perfil: fixadas, respostas da doca e se tem voz própria. */
 function resumo(perfil) {
   const banco = estado.bancoDeRespostas();
   const respostas = perfil.respostas.map((id) => banco.find((r) => r.id === id)?.rotulo).filter(Boolean);
@@ -107,7 +115,7 @@ export function abrirSeletorDePerfil() {
   abrirDialogo(dialogo);
 }
 
-/* Tela Perfis */
+/** Tela Perfis: a lista de perfis, com o ativo marcado como "Em uso". */
 export function renderizarPerfis() {
   if (!vista) return;
   const { perfis, perfilAtivo } = estado.obter();
@@ -148,6 +156,7 @@ export function renderizarPerfis() {
 }
 
 /* Novo perfil: sugestões prontas ou em branco */
+/** Sugestões já criadas (pelo nome) somem da lista. Depois de criar, abre o editor para ajustar. */
 function abrirNovoPerfil() {
   const criar = (base) => {
     dialogo.close();
@@ -173,10 +182,12 @@ function abrirNovoPerfil() {
   abrirDialogo(dialogo);
 }
 
+/** 1.2 vira "1,2x", com vírgula, como se lê em português. */
 function formatarFator(valor) {
   return `${Number(valor).toFixed(1).replace('.', ',')}x`;
 }
 
+/** Controle deslizante de velocidade ou tom, com o valor visível e aria-valuetext legível. */
 function faixaDeVoz(id, rotulo, min, max, valor) {
   const saida = el('output', { class: 'faixa-valor', for: id }, formatarFator(valor));
   const entrada = el('input', { class: 'faixa', type: 'range', id, min: String(min), max: String(max), step: '0.1', value: String(valor) });
@@ -195,7 +206,10 @@ function faixaDeVoz(id, rotulo, min, max, valor) {
   };
 }
 
-/* Editor de perfil */
+/**
+ * Editor de perfil: nome, ícone, as quatro respostas da doca (com criar resposta nova)
+ * e voz própria. Desligar a voz própria volta para a voz geral dos Ajustes.
+ */
 function abrirEditorDePerfil(id, { novo = false } = {}) {
   const perfil = estado.obter().perfis.find((p) => p.id === id);
   if (!perfil) return;

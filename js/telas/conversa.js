@@ -14,6 +14,10 @@
 //
 // Microfone (reconhecimento de voz): desligado por padrão nos Ajustes, só aparece se o navegador
 // tiver SpeechRecognition e diz com clareza que precisa de internet. Todo o resto funciona offline.
+//
+// A conversa só existe na memória: ao encerrar, a pessoa escolhe se guarda as frases dela
+// no histórico do Escrever. Quem usa: app.js (rota #conversa, aberta pelo botão Conversar e
+// pelo Palco) e telas/ajustes.js (reconhecimentoDisponivel, para mostrar ou não a opção do microfone).
 
 import * as estado from '../estado.js';
 import { el, icone, confirmar, avisar } from '../interface.js';
@@ -27,11 +31,14 @@ let focoAnterior = null;
 
 const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+/** O Chrome e o Safari têm SpeechRecognition (com prefixo webkit); o Firefox não. */
 export function reconhecimentoDisponivel() {
   return Boolean(Reconhecimento);
 }
 
 /**
+ * Guarda os ganchos e liga o Esc (que não fecha a conversa se o painel Digitar estiver aberto).
+ *
  * @param {object} g
  * @param {(texto: string, origem: Element|null, extra?: object) => void} g.falar
  * @param {(texto: string, origem: Element|null, extra?: object) => void} g.falarFrase
@@ -50,12 +57,14 @@ export function iniciarConversa(g) {
   window.addEventListener('offline', () => conversaAberta() && desenharMicrofone());
 }
 
+/** Usado pelo app.js nas rotas, para fechar esta camada quando outra abre. */
 export function conversaAberta() {
   return Boolean(caixa && !caixa.hidden);
 }
 
 /* Mensagens */
 
+/** Guarda a mensagem e atualiza as duas metades da tela. */
 function adicionar(de, texto) {
   const limpo = texto.trim();
   if (!limpo) return;
@@ -63,11 +72,13 @@ function adicionar(de, texto) {
   atualizarMensagens();
 }
 
+/** O que o usuário toca é falado com eco, sem a barra de fala (a conversa já mostra o texto). */
 function usuarioFala(texto, origem) {
   adicionar('usuario', texto);
   ganchos.falar(texto, origem, { mostrarBarra: false });
 }
 
+/** Última frase de cada lado em destaque, histórico completo e anúncio da resposta ao leitor de tela. */
 function atualizarMensagens() {
   const ultimaDoUsuario = [...mensagens].reverse().find((m) => m.de === 'usuario');
   const ultimaDoAtendente = [...mensagens].reverse().find((m) => m.de === 'atendente');
@@ -99,6 +110,7 @@ function atualizarMensagens() {
 
 /* Microfone */
 
+/** Desliga o reconhecimento de voz e redesenha o botão do microfone. */
 function pararDeOuvir() {
   ouvindo = false;
   try {
@@ -108,6 +120,7 @@ function pararDeOuvir() {
   desenharMicrofone();
 }
 
+/** Liga ou desliga o microfone. Sem internet nem tenta: o reconhecimento roda num servidor. */
 function ouvir() {
   if (ouvindo) {
     pararDeOuvir();
@@ -150,6 +163,7 @@ function ouvir() {
   desenharMicrofone();
 }
 
+/** Botão do microfone, só se a pessoa ligou nos Ajustes. Fica desabilitado sem internet. */
 function desenharMicrofone() {
   const lugar = caixa.querySelector('.cv-microfone');
   if (!lugar) return;
@@ -175,6 +189,7 @@ function desenharMicrofone() {
 
 /* Painel de digitar do atendente: na posição normal, para o teclado não ficar de ponta-cabeça */
 
+/** Abre o painel de digitar do atendente, com o campo já focado. */
 function abrirDigitar() {
   const painel = caixa.querySelector('.cv-digitar');
   const campo = painel.querySelector('textarea');
@@ -183,6 +198,7 @@ function abrirDigitar() {
   campo.focus();
 }
 
+/** Manda a resposta digitada para a pessoa ler e fecha o painel. */
 function enviarDigitado() {
   const painel = caixa.querySelector('.cv-digitar');
   const campo = painel.querySelector('textarea');
@@ -197,6 +213,7 @@ function enviarDigitado() {
 
 /* Montagem */
 
+/** Monta as duas metades e o painel de digitar a cada abertura, com as respostas e fixadas atuais. */
 function desenhar() {
   const { respostasAtendente } = estado.obter();
   const respostasDoca = estado.respostasDaDoca();
@@ -326,6 +343,7 @@ export function abrirConversa(frase) {
   caixa.querySelector('.cv-respostas .resposta')?.focus({ preventScroll: true });
 }
 
+/** Fecha sem perguntar nada: para o microfone, limpa a tela e devolve o foco. */
 function fecharSemPerguntar() {
   pararDeOuvir();
   caixa.hidden = true;

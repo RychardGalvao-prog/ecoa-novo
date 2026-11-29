@@ -2,6 +2,9 @@
 // respostas do atendente, frases de emergência e textos padrão.
 // Frases padrão têm id estável (p-<contexto>-<posição>) para poderem ser restauradas;
 // por isso frases novas sempre entram no FIM da lista de cada contexto.
+// Só dados, sem lógica. Os textos com {?lista} são frases com lacuna (ver lacunas.js).
+// Quem usa: migracoes.js (dados iniciais e migrações), estado.js (restaurar padrões, agradecimento)
+// e as telas de onboarding, perfis, diálogos, ajustes e emergência.
 
 export const CATEGORIAS = [
   { id: 'secretaria', nome: 'Secretaria', icone: 'identification-card' },
@@ -69,7 +72,7 @@ export const FRASES_PADRAO = Object.entries(porCategoria).flatMap(([categoria, t
     texto,
     categoria,
     icone: null, // null usa o ícone do contexto
-    cor: null, // reservado para a Fase 2
+    cor: null, // tom do cartão (TONS_CARTAO); null usa o tom padrão
     padrao: true,
   })),
 );
@@ -90,6 +93,7 @@ export const RESPOSTAS = [
   { id: 'ajuda', rotulo: 'Ajuda', texto: 'Preciso de ajuda, por favor.', icone: 'warning' },
 ];
 
+/** As quatro respostas da doca num perfil novo (grade 2x2). */
 export const RESPOSTAS_DOCA_PADRAO = ['sim', 'nao', 'obrigado', 'nao-entendi'];
 
 /** Formas do agradecimento. A resposta 'obrigado' do banco usa a forma escolhida. */
@@ -121,6 +125,7 @@ export const SUGESTOES_PERFIL = [
   },
 ];
 
+/** Ícones que a pessoa pode escolher para um perfil. */
 export const ICONES_PERFIL = ['user-circle', 'exam', 'books', 'fork-knife', 'student', 'chats-circle', 'star', 'heart', 'first-aid', 'map-pin'];
 
 /** Tons do cartão: todos saem da paleta do tema, então o contraste já está garantido. */
@@ -132,8 +137,10 @@ export const TONS_CARTAO = [
   { id: 'contorno', nome: 'Contorno' },
 ];
 
+/** Frase de abertura: o cartão do topo da tela de frases, para se apresentar a quem não conhece o app. */
 export const ABERTURA_PADRAO = 'Eu me comunico por esta tela. Pode falar comigo normalmente.';
 
+/** Variáveis que sempre existem. Os valores vêm do onboarding; {nome} e {curso} não podem ser apagadas. */
 export const VARIAVEIS_PADRAO = [
   { chave: 'nome', rotulo: 'Nome', valor: '' },
   { chave: 'curso', rotulo: 'Curso', valor: '' },

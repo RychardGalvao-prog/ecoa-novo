@@ -5,13 +5,17 @@
 // principais. Por isso:
 //   - nunca entra num pacote de frases;
 //   - só entra no backup se a pessoa marcar "Incluir minha ficha de emergência" ao exportar.
+// Quem usa: telas/emergencia.js (tela e editor da ficha), armazenamento.js (backup) e
+// telas/ajustes.js (para saber se há ficha ao oferecer incluí-la no backup).
 
 const CHAVE = 'ecoa:emergencia';
 
+/** Ficha em branco: todos os campos existem, mesmo vazios. */
 export function fichaVazia() {
   return { nome: '', contatoNome: '', contatoTelefone: '', informacoes: '' };
 }
 
+/** Texto limpo e cortado no tamanho máximo. Qualquer coisa que não seja texto vira vazio. */
 function texto(valor, maximo) {
   return typeof valor === 'string' ? valor.slice(0, maximo).trim() : '';
 }
@@ -32,6 +36,7 @@ export function normalizarFicha(f) {
   };
 }
 
+/** Lê a ficha guardada no aparelho, sempre normalizada. */
 export function lerFicha() {
   try {
     return normalizarFicha(JSON.parse(localStorage.getItem(CHAVE)));
@@ -40,6 +45,7 @@ export function lerFicha() {
   }
 }
 
+/** Grava a ficha normalizada. Devolve false se o armazenamento estiver cheio ou bloqueado. */
 export function salvarFicha(ficha) {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(normalizarFicha(ficha)));
@@ -49,6 +55,7 @@ export function salvarFicha(ficha) {
   }
 }
 
+/** Diz se a pessoa preencheu pelo menos um campo. */
 export function fichaPreenchida(ficha = lerFicha()) {
   return Object.values(ficha).some(Boolean);
 }

@@ -1,6 +1,9 @@
 // Marca: injeta os SVGs de assets/brand na página sem alterar o desenho.
 // As três cores oficiais viram variáveis (--logo-1, --logo-2, --logo-3), assim cada
 // tema usa o mapeamento de cor do próprio pacote de marca.
+// O SVG vai inline (e não numa <img>) para o CSS poder trocar as cores e animar os arcos do eco.
+// Quem usa: app.js (logo do cabeçalho), telas/onboarding.js (logo completo das boas-vindas)
+// e animacoes.js (desenho dos arcos para o eco).
 
 const CORES_OFICIAIS = {
   '#15402a': 'logo-1',
@@ -10,6 +13,7 @@ const CORES_OFICIAIS = {
 
 const textos = new Map();
 
+/** Busca cada SVG uma vez só e guarda a promessa, para chamadas simultâneas não repetirem o fetch. */
 async function lerSvg(caminho) {
   if (!textos.has(caminho)) {
     textos.set(
@@ -23,6 +27,7 @@ async function lerSvg(caminho) {
   return textos.get(caminho);
 }
 
+/** Transforma o texto do SVG em elemento do documento atual, pronto para inserir. */
 function paraElemento(texto) {
   const doc = new DOMParser().parseFromString(texto, 'image/svg+xml');
   return document.importNode(doc.documentElement, true);

@@ -11,6 +11,9 @@
 //
 // Importar: decodificar() valida tudo (o link pode vir de qualquer um) e estado.importarPacote()
 // aplica com "adicionar" (junta, sem repetir) ou "substituir" (troca as frases dos contextos do pacote).
+//
+// Funções testadas em ferramentas/testar-pacotes.mjs. Quem usa: telas/pacotes.js (montar, mostrar
+// o QR, ler link, arquivo ou câmera) e app.js (reconhece #pacote= no endereço ao abrir).
 
 import { lacunasDoTexto } from './lacunas.js';
 
@@ -22,6 +25,9 @@ const TONS = ['escuro', 'medio', 'claro', 'contorno'];
 /* Montar */
 
 /**
+ * Monta o pacote com as frases escolhidas, levando só os contextos e listas que elas usam.
+ * Fotos e valores de variáveis ficam de fora de propósito (privacidade).
+ *
  * @param {object} dados  estado.obter()
  * @param {{ nome: string, ids: string[] }} escolha  frases escolhidas, na ordem
  */
@@ -55,16 +61,23 @@ export function montarPacote(dados, { nome, ids }) {
 
 /* Validar (o pacote pode vir de qualquer pessoa) */
 
+/** Texto limpo e cortado: campos que não são texto viram vazio. */
 function texto(valor, maximo) {
   return typeof valor === 'string' ? valor.trim().slice(0, maximo) : '';
 }
 
+/** Só aceita nome de ícone simples (a-z, dígitos e hífen): o nome vai num href do sprite. */
 function icone(valor) {
   return typeof valor === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(valor) ? valor : null;
 }
 
+/** Erro com mensagem pronta para mostrar à pessoa. */
 export class ErroDePacote extends Error {}
 
+/**
+ * Valida e limpa um pacote vindo de fora (link, QR ou arquivo). Corta tamanhos, descarta
+ * ícone e cor desconhecidos e lança ErroDePacote se não for pacote do Ecoa.
+ */
 export function normalizarPacote(p) {
   if (!p || typeof p !== 'object' || p.formato !== FORMATO || !Array.isArray(p.frases)) {
     throw new ErroDePacote('Isto não é um pacote de frases do Ecoa.');
@@ -98,6 +111,7 @@ export function normalizarPacote(p) {
 
 /* Codificar para o link */
 
+/** base64url: base64 sem "+", "/" e "=", que quebrariam o link. Em blocos, para não estourar a pilha. */
 function paraBase64Url(bytes) {
   let binario = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -110,15 +124,18 @@ function deBase64Url(texto) {
   return Uint8Array.from(binario, (c) => c.charCodeAt(0));
 }
 
+/** Passa os bytes por CompressionStream ou DecompressionStream ('deflate-raw'). */
 async function transformar(bytes, Fluxo) {
   const resposta = new Response(new Blob([bytes]).stream().pipeThrough(new Fluxo('deflate-raw')));
   return new Uint8Array(await resposta.arrayBuffer());
 }
 
+/** Safari antigo e alguns navegadores não têm CompressionStream: aí o link vai sem compactar. */
 export function compressaoDisponivel() {
   return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 }
 
+/** Pacote em texto curto para o link: "z" + deflate em base64url, ou "j" + JSON em base64url. */
 export async function codificar(pacote) {
   const json = new TextEncoder().encode(JSON.stringify(pacote));
   if (compressaoDisponivel()) return `z${paraBase64Url(await transformar(json, CompressionStream))}`;

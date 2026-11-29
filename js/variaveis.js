@@ -1,16 +1,22 @@
 // Variáveis nas frases: {nome}, {curso} e as criadas pela pessoa.
 // Funções puras: recebem a lista de variáveis [{ chave, rotulo, valor }].
+// Os valores vêm do onboarding e dos Ajustes; a frase guarda só a chave, então mudar o nome
+// atualiza todas as frases de uma vez. Testadas em ferramentas/testar-variaveis.mjs.
+// Quem usa: estado.js, que expõe o texto pronto para falar e as partes para desenhar.
 
 const PADRAO = /\{(\w+)\}/g;
 
+/** Chaves usadas no texto, sem repetição. */
 export function chavesDoTexto(texto) {
   return [...new Set([...texto.matchAll(PADRAO)].map((m) => m[1]))];
 }
 
+/** Valor preenchido da variável, sem espaços nas pontas. Vazio se não existir. */
 function valorDe(chave, variaveis) {
   return variaveis.find((v) => v.chave === chave)?.valor?.trim() ?? '';
 }
 
+/** Nome legível da variável ("Seu nome"), para o cartão mostrar no lugar do valor vazio. */
 export function rotuloDe(chave, variaveis) {
   return variaveis.find((v) => v.chave === chave)?.rotulo ?? chave;
 }

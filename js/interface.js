@@ -5,12 +5,15 @@
 //   avisar(texto, {acao})           aviso curto na faixa (ex.: "Frase removida. Desfazer")
 //   abrirDialogo / confirmar        folhas inferiores (<dialog> nativo) e confirmação Sim/Cancelar
 //   ligarToqueLongo                 segurar um cartão abre as ações (e o clique seguinte é engolido)
+//
+// Quem usa: app.js e todas as telas em js/telas/; palco.js usa só icone().
 
 import { abrirFolha } from './animacoes.js';
 
 const SPRITE = 'assets/icones/sprite.svg';
 const NS = 'http://www.w3.org/2000/svg';
 
+/** Ícone do sprite local (assets/icones/sprite.svg). Decorativo: o rótulo fica no botão. */
 export function icone(nome, classe = '') {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', `icone ${classe}`.trim());
@@ -51,10 +54,12 @@ export function el(tag, atributos = {}, ...filhos) {
 let faixaTipo = null;
 let temporizadorFaixa = 0;
 
+/** Quem ocupa a faixa agora: 'aviso', 'fala' ou null. O app.js usa para medir a doca. */
 export function faixaOcupadaPor() {
   return faixaTipo;
 }
 
+/** Evento "ecoa:faixa": o app.js reage e recalcula a altura da doca. */
 function avisarMudancaDaFaixa() {
   document.dispatchEvent(new CustomEvent('ecoa:faixa', { detail: { tipo: faixaTipo } }));
 }
@@ -142,6 +147,10 @@ export function fecharAoTocarFora(dialogo) {
   });
 }
 
+/**
+ * Confirmação Sim/Cancelar no diálogo compartilhado #dialogo-confirmar.
+ * Resolve true só se a pessoa confirmou. perigo: botão vermelho para ações destrutivas.
+ */
 export function confirmar({ titulo, texto, confirmar: rotuloConfirmar = 'Confirmar', perigo = false }) {
   const dialogo = document.querySelector('#dialogo-confirmar');
   // Montado com el(): filhos nulos (texto ausente) são ignorados

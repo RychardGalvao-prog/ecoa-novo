@@ -1,4 +1,8 @@
 // Tela Escrever: frase livre, falar, mostrar no Palco, salvar como fixa e histórico.
+// Enter fala (Shift+Enter quebra a linha). O que é falado pelo campo ou levado ao Palco entra no
+// histórico (estado.registrarHistorico), que guarda as 20 últimas frases sem repetir.
+// No modo de comunicação "digitar", esta é a tela de partida e mostra as fixadas como atalhos.
+// Quem usa: app.js (rota #escrever e redesenho quando o histórico, as frases ou o perfil mudam).
 
 import * as estado from '../estado.js';
 import { el, icone, avisar } from '../interface.js';
@@ -11,6 +15,8 @@ let ganchos;
 let sugestoes;
 
 /**
+ * Monta a tela uma vez só (campo, botões, sugestões e histórico). Chamado pelo app.js.
+ *
  * @param {object} g
  * @param {(texto: string, origem: Element) => void} g.falar
  * @param {(texto: string) => void} g.mostrarNoPalco
@@ -153,6 +159,7 @@ export function renderizarSugestoes() {
   );
 }
 
+/** Histórico do Escrever: tocar fala de novo; os botões salvam como frase fixa ou trazem de volta ao campo. */
 export function renderizarHistorico() {
   const { historico } = estado.obter();
   if (!historico.length) {
@@ -187,6 +194,7 @@ export function renderizarHistorico() {
   );
 }
 
+/** Foco no campo ao entrar na rota #escrever, sem rolar a tela. */
 export function focarCampo() {
   campo?.focus({ preventScroll: true });
 }

@@ -1,4 +1,5 @@
-/* Base: reset, tipografia, foco e regras de toque. */
+/* Base: reset, tipografia, foco e regras de toque.
+   Vale para o app inteiro, antes dos componentes. As cores vêm sempre dos tokens (--cor-*). */
 
 *,
 *::before,
@@ -6,6 +7,8 @@
   box-sizing: border-box;
 }
 
+/* Página: o iPhone não aumenta a fonte sozinho ao girar, e o fundo do tema pinta atrás
+   das barras do navegador. Sem efeito elástico nem destaque azul ao tocar. */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -34,6 +37,7 @@ p {
   margin: 0;
 }
 
+/* Títulos: a fonte com personalidade, apertada e grande; o corpo fica na Atkinson */
 h1,
 h2,
 h3 {
@@ -108,6 +112,7 @@ textarea {
   box-shadow: 0 0 0 4px var(--cor-foco);
 }
 
+/* Ícones do sprite: tamanho único e a cor do texto ao redor (currentColor) */
 .icone {
   width: 1.5rem;
   height: 1.5rem;
@@ -115,6 +120,7 @@ textarea {
   fill: currentColor;
 }
 
+/* Só para leitor de tela: some da tela, mas continua sendo lido */
 .visualmente-oculto {
   position: absolute !important;
   width: 1px;
@@ -127,6 +133,7 @@ textarea {
   border: 0;
 }
 
+/* Pular para o conteúdo: escondido acima da tela, aparece ao receber foco pelo teclado */
 .pular-para-conteudo {
   position: fixed;
   left: var(--e3);
@@ -145,6 +152,7 @@ textarea {
   transform: none;
 }
 
+/* Seleção de texto nos campos: lima, a cor da fala */
 ::selection {
   background: var(--cor-voz);
   color: var(--cor-sobre-voz);

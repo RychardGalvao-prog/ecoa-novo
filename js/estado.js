@@ -2,6 +2,10 @@
 // As telas escutam aoMudar() e redesenham conforme o "motivo" da mudança (ver app.js).
 // Este módulo concentra as regras de negócio: frases, fixadas, contextos, variáveis,
 // listas de lacuna, perfis, respostas e ajustes. As telas nunca alteram dados direto.
+// Quem usa: app.js e todas as telas em js/telas/. Os dados já chegam migrados (armazenamento.js).
+//
+// Motivos usados em atualizar(): 'frases', 'ordem', 'uso', 'historico', 'variaveis', 'listas',
+// 'estilo', 'perfis', 'ajustes', 'abertura', 'textos', 'dados' e 'tudo' (backup restaurado).
 
 import { carregar, salvar } from './armazenamento.js';
 import { dadosIniciais, perfilNovo } from './migracoes.js';
@@ -12,11 +16,16 @@ import * as lacunas from './lacunas.js';
 const eventos = new EventTarget();
 let dados = carregar();
 
+/** Dados atuais. Só para leitura: mudar algo aqui sem atualizar() não salva nem redesenha. */
 export function obter() {
   return dados;
 }
 
-/** Aplica uma mudança (função que altera um rascunho) e salva. */
+/**
+ * Aplica uma mudança (função que altera um rascunho) e salva.
+ * O rascunho é uma cópia: se a função lançar erro no meio, os dados atuais ficam intactos.
+ * Devolve false se o navegador não conseguiu salvar (o app.js avisa a pessoa).
+ */
 export function atualizar(mudanca, motivo = 'dados') {
   const rascunho = structuredClone(dados);
   mudanca(rascunho);
@@ -26,22 +35,26 @@ export function atualizar(mudanca, motivo = 'dados') {
   return salvou;
 }
 
+/** Troca todos os dados de uma vez (restaurar backup). Avisa com o motivo 'tudo'. */
 export function substituirTudo(novos) {
   dados = novos;
   salvar(dados);
   eventos.dispatchEvent(new CustomEvent('mudou', { detail: { motivo: 'tudo', salvou: true } }));
 }
 
+/** Escuta as mudanças. Devolve a função que para de escutar. */
 export function aoMudar(funcao) {
   const ouvinte = (e) => funcao(e.detail);
   eventos.addEventListener('mudou', ouvinte);
   return () => eventos.removeEventListener('mudou', ouvinte);
 }
 
+/** Id único e curto: prefixo, data em base 36 e um pedaço aleatório. */
 function novoId(prefixo = 'f') {
   return `${prefixo}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+/** Perfil ativo dentro de um rascunho; cai no primeiro se o ativo sumiu. */
 function perfilDo(d) {
   return d.perfis.find((p) => p.id === d.perfilAtivo) ?? d.perfis[0];
 }
@@ -52,6 +65,7 @@ export function perfilAtivo() {
   return perfilDo(dados);
 }
 
+/** Fixadas são por perfil: a mesma frase pode estar em destaque num perfil e não em outro. */
 export function estaFixada(id) {
   return perfilAtivo().fixadas.includes(id);
 }
@@ -73,6 +87,7 @@ export function preencherVariaveis(texto, opcoes) {
   return variaveis.preencher(texto, dados.variaveis, opcoes);
 }
 
+/** Chaves de variável usadas no texto que ainda não têm valor. */
 export function variaveisFaltando(texto) {
   return variaveis.faltando(texto, dados.variaveis);
 }
@@ -100,6 +115,7 @@ function comAgradecimento(r) {
   return { ...r, rotulo: forma.rotulo, texto: forma.texto };
 }
 
+/** Todas as respostas rápidas que podem ir para a doca (para o editor de perfil). */
 export function bancoDeRespostas() {
   return dados.respostas.map(comAgradecimento);
 }
@@ -125,6 +141,7 @@ export function estiloDe(categoriaId) {
 
 /* Frases */
 
+/** Cria uma frase da pessoa e devolve o id. fixar: já entra nos destaques do perfil ativo. */
 export function criarFrase({ texto, categoria, icone = null, cor = null, foto = null, textoCurto = null, fixar = false }) {
   const id = novoId();
   atualizar((d) => {
@@ -146,6 +163,10 @@ export function criarFrase({ texto, categoria, icone = null, cor = null, foto = 
   return id;
 }
 
+/**
+ * Muda só os campos informados. Texto vazio vira null; texto da frase nunca fica vazio.
+ * fixar liga ou desliga a frase nos destaques do perfil ativo.
+ */
 export function editarFrase(id, campos) {
   atualizar((d) => {
     const frase = d.frases.find((f) => f.id === id);
@@ -163,6 +184,7 @@ export function editarFrase(id, campos) {
   }, 'frases');
 }
 
+/** Fixa ou desafixa no perfil ativo. Devolve true se a frase ficou fixada. */
 export function alternarFixada(id) {
   let agora = false;
   atualizar((d) => {
@@ -251,6 +273,7 @@ export function restaurarPadroes() {
   return restauradas;
 }
 
+/** Conta o uso da frase (ordem de "mais usadas"). Motivo 'uso': não redesenha, para o eco seguir no cartão. */
 export function registrarUso(id) {
   atualizar((d) => {
     const frase = d.frases.find((f) => f.id === id);
@@ -261,6 +284,7 @@ export function registrarUso(id) {
   }, 'uso');
 }
 
+/** Guarda o texto no topo do histórico do Escrever, sem repetir, com no máximo 20 itens. */
 export function registrarHistorico(texto) {
   const limpo = texto.trim();
   if (!limpo) return;
@@ -271,12 +295,14 @@ export function registrarHistorico(texto) {
 
 /* Contextos */
 
+/** Cria um contexto (categoria de frases) e devolve o id. */
 export function criarCategoria(nome, icone = 'map-pin') {
   const id = novoId('c');
   atualizar((d) => d.categorias.push({ id, nome: nome.trim(), icone, estilo: null }), 'frases');
   return id;
 }
 
+/** Estilo de exibição de um contexto. Sem contexto, muda o estilo global e limpa os próprios. */
 export function definirEstilo(categoriaId, estilo) {
   atualizar((d) => {
     if (categoriaId) {
@@ -291,6 +317,7 @@ export function definirEstilo(categoriaId, estilo) {
 
 /* Variáveis */
 
+/** Grava o valor de uma variável existente ({nome}, {curso} ou criada pela pessoa). */
 export function definirVariavel(chave, valor) {
   atualizar((d) => {
     const v = d.variaveis.find((x) => x.chave === chave);
@@ -298,6 +325,7 @@ export function definirVariavel(chave, valor) {
   }, 'variaveis');
 }
 
+/** Cria uma variável a partir do rótulo e devolve a chave gerada (ex.: "matricula_ufma"). */
 export function criarVariavel(rotulo, valor = '') {
   const chave = variaveis.chaveDoRotulo(rotulo, dados.variaveis.map((v) => v.chave));
   atualizar((d) => d.variaveis.push({ chave, rotulo: rotulo.trim(), valor: valor.trim() }), 'variaveis');
@@ -319,6 +347,7 @@ export function apagarVariavel(chave) {
 
 /* Listas de lacuna */
 
+/** Cria uma lista de opções para lacunas. O id sai do nome e é o que vai no texto ({?id}). */
 export function criarLista(nome) {
   const id = variaveis.chaveDoRotulo(nome, dados.listas.map((l) => l.id));
   atualizar((d) => d.listas.push({ id, nome: nome.trim(), icone: 'list', opcoes: [] }), 'listas');
@@ -341,6 +370,7 @@ export function apagarLista(id) {
   atualizar((d) => (d.listas = d.listas.filter((l) => l.id !== id)), 'listas');
 }
 
+/** Acrescenta uma opção à lista, ignorando repetida (sem diferença de maiúsculas). */
 export function adicionarOpcao(listaId, texto) {
   const limpo = texto.trim();
   if (!limpo) return;
@@ -459,6 +489,7 @@ export function importarPacote(pacote, modo = 'adicionar') {
 
 /* Perfis */
 
+/** Cria um perfil de contexto e devolve o id. Fixadas que não existem mais são descartadas. */
 export function criarPerfil({ nome, icone, fixadas = [], respostas, voz = null }) {
   const id = novoId('p');
   atualizar((d) => {
@@ -468,6 +499,7 @@ export function criarPerfil({ nome, icone, fixadas = [], respostas, voz = null }
   return id;
 }
 
+/** Muda nome, ícone, respostas da doca (sempre 4) e voz do perfil. voz null: usa a voz geral. */
 export function editarPerfil(id, campos) {
   atualizar((d) => {
     const p = d.perfis.find((x) => x.id === id);
@@ -479,6 +511,7 @@ export function editarPerfil(id, campos) {
   }, 'perfis');
 }
 
+/** O perfil "geral" e o último perfil nunca são apagados. */
 export function apagarPerfil(id) {
   if (id === 'geral' || dados.perfis.length < 2) return;
   atualizar((d) => {
@@ -487,11 +520,13 @@ export function apagarPerfil(id) {
   }, 'perfis');
 }
 
+/** Troca o perfil ativo: muda destaques, respostas da doca e voz. */
 export function trocarPerfil(id) {
   if (!dados.perfis.some((p) => p.id === id)) return;
   atualizar((d) => (d.perfilAtivo = id), 'perfis');
 }
 
+/** Cria uma resposta rápida nova no banco de respostas e devolve o id. */
 export function criarResposta({ rotulo, texto, icone = 'chat-text' }) {
   const id = novoId('r');
   atualizar((d) => d.respostas.push({ id, rotulo: rotulo.trim(), texto: texto.trim(), icone }), 'perfis');
@@ -500,6 +535,7 @@ export function criarResposta({ rotulo, texto, icone = 'chat-text' }) {
 
 /* Ajustes */
 
+/** Muda um ajuste. Motivo 'ajustes': o app.js reaplica aparência e voz. */
 export function mudarAjuste(chave, valor) {
   atualizar((d) => {
     d.ajustes[chave] = valor;

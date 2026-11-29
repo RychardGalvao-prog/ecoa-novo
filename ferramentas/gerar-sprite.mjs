@@ -1,5 +1,7 @@
 // Junta os SVGs de assets/icones num único sprite com <symbol>.
 // Rodar só quando um ícone for adicionado: node ferramentas/gerar-sprite.mjs
+// O app usa o sprite por <use href="assets/icones/sprite.svg#i-nome"> (ver icone() em js/interface.js).
+// Depois de gerar, suba a versão do cache no sw.js para o sprite novo chegar a quem já instalou.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

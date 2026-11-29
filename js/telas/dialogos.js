@@ -3,6 +3,11 @@
 //   abrirEditor       criar/editar frase: texto com chips de variável e lacuna, contexto, cor, ícone, foto
 //   pedirVariaveis    pede o valor de uma variável vazia antes de falar
 //   escolherLacunas   escolha da lacuna em cartões grandes ("Onde fica ___?"), com "Digitar outra"
+//
+// Usam três <dialog> do index.html: #dialogo-acoes, #dialogo-editor e #dialogo-extra (pedidos na hora).
+// Com showModal(), o foco fica preso na folha e o Esc fecha, sem código extra.
+// Quem usa: app.js, que repassa abrirAcoes e abrirEditor às telas pelos ganchos e chama
+// pedirVariaveis e escolherLacunas ao resolver uma frase antes de falar.
 
 import * as estado from '../estado.js';
 import { el, icone, avisar, abrirDialogo, fecharAoTocarFora, confirmar } from '../interface.js';
@@ -17,6 +22,7 @@ let dialogoAcoes;
 let dialogoEditor;
 let dialogoExtra;
 
+/** Guarda os ganchos do app.js e liga o fechar ao tocar fora nas folhas. */
 export function iniciarDialogos(g) {
   ganchos = g;
   dialogoAcoes = document.querySelector('#dialogo-acoes');
@@ -27,6 +33,7 @@ export function iniciarDialogos(g) {
   fecharAoTocarFora(document.querySelector('#dialogo-confirmar'));
 }
 
+/** Botão da folha de ações: fecha a folha antes de agir, para o Palco ou o editor abrirem por cima. */
 function botaoAcao(rotulo, nomeIcone, aoTocar, classe = '') {
   return el(
     'button',
@@ -43,6 +50,10 @@ function botaoAcao(rotulo, nomeIcone, aoTocar, classe = '') {
   );
 }
 
+/**
+ * Folha de ações. alvo.tipo 'inicial' é o cartão de abertura ou apresentação (sem editar
+ * nem remover aqui: isso fica nos Ajustes); 'frase' é um cartão comum, com alvo.id.
+ */
 export function abrirAcoes(alvo) {
   let titulo;
   let botoes;
@@ -87,6 +98,7 @@ export function abrirAcoes(alvo) {
   abrirDialogo(dialogoAcoes);
 }
 
+/** Remove a frase e oferece Desfazer na faixa da doca, sem pedir confirmação antes. */
 export function removerComDesfazer(id) {
   const desfazer = estado.removerFrase(id);
   avisar('Frase removida.', {
@@ -171,8 +183,7 @@ export function escolherLacunas(texto, listas, aoCompleto) {
   const desenhar = () => {
     const i = escolhas.length;
     const lista = estado.listaPorId(listas[i]);
-    // Título com as escolhas já feitas e traço nas que faltam
-    // completar() já põe traço nas lacunas que ainda faltam escolher
+    // Título com as escolhas já feitas; completar() põe traço nas lacunas que ainda faltam
     const parcial = estado.textoVisivel(completar(texto, escolhas));
     const escolher = (valor) => {
       escolhas.push(valor);
@@ -255,6 +266,7 @@ export function escolherLacunas(texto, listas, aoCompleto) {
 
 /* Editor */
 
+/** Nomes falados dos ícones de frase, para o leitor de tela no seletor de ícone. */
 const NOMES_ICONES = {
   'chat-text': 'Balão de conversa',
   star: 'Estrela',
@@ -278,7 +290,10 @@ function nomeDoIcone(nome) {
   return NOMES_ICONES[nome] ?? nome;
 }
 
-/** Chips que inserem variáveis no ponto do cursor, mais o botão de criar uma nova. */
+/**
+ * Chips que inserem variáveis no ponto do cursor, mais o botão de criar uma nova.
+ * O chip Lacuna abre a escolha da lista e insere {?id}; "Nova informação" cria a variável e já insere.
+ */
 function chipsDeVariaveis(campo, aoMudar) {
   const caixa = el('div', { class: 'chips-variaveis' });
   const formularioNova = el('div', { class: 'nova-variavel', hidden: true });
@@ -398,6 +413,8 @@ function chipsDeVariaveis(campo, aoMudar) {
 
 /**
  * Abre o editor. Sem id cria uma frase nova.
+ * A prévia mostra o que será falado (variáveis preenchidas, lacunas como [Lista]).
+ * A foto é gravada no IndexedDB ao ser escolhida; se a pessoa cancelar, limparOrfas() apaga depois.
  * @param {{id?: string, texto?: string, categoria?: string, fixar?: boolean}} dados
  */
 export function abrirEditor({ id, texto = '', categoria = 'social', fixar = false } = {}) {

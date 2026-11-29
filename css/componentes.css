@@ -1,5 +1,9 @@
-/* Componentes reutilizáveis: botões, cartões de frase, chips, campos, folhas e avisos. */
+/* Componentes reutilizáveis: botões, cartões de frase, chips, campos, folhas e avisos.
+   Tudo usa os tokens de css/tokens.css; a altura mínima de toque vem de --toque (48px ou mais).
+   As telas específicas ficam em css/telas.css. */
 
+/* Borda dos cartões: invisível no claro e no escuro, branca no alto contraste,
+   onde o contorno é o que separa um cartão do outro. */
 :root {
   --borda-cartao: transparent;
 }
@@ -49,6 +53,7 @@
   width: 100%;
 }
 
+/* Botão só de ícone: sempre do tamanho mínimo de toque, mesmo sendo secundário */
 .botao-icone {
   display: inline-grid;
   place-items: center;
@@ -92,6 +97,8 @@
   grid-column: 1 / -1;
 }
 
+/* O cartão é o fundo. Dentro dele, o botão que fala ocupa tudo e o de opções flutua no canto,
+   então os dois têm área de toque própria e o leitor de tela lê dois botões separados. */
 .cartao {
   position: relative;
   flex: 1;
@@ -181,6 +188,7 @@
   border-color: #fff;
 }
 
+/* Nova frase: tracejado, para não ser confundido com um cartão que fala */
 .cartao-nova {
   flex: 1;
   display: flex;
@@ -255,6 +263,8 @@
 }
 
 /* Campos */
+/* Campos com o texto do tamanho das frases: legível e grande o bastante para o iPhone
+   não dar zoom ao focar (ele aproxima campos com menos de 16px). */
 .campo {
   width: 100%;
   min-height: var(--toque);
@@ -363,6 +373,7 @@ select.campo {
   cursor: pointer;
 }
 
+/* O checkbox nativo vira a chave (appearance: none): continua acessível pelo teclado e pelo leitor de tela */
 .interruptor input {
   appearance: none;
   flex: none;
@@ -760,6 +771,7 @@ select.campo {
   cursor: default;
 }
 
+/* Alça: touch-action none para o dedo arrastar o item em vez de rolar a lista */
 .alca {
   touch-action: none;
   cursor: grab;
@@ -871,6 +883,7 @@ select.campo {
   box-shadow: 0 0 0 6px var(--cor-foco);
 }
 
+/* Foto no editor: miniatura e botões lado a lado */
 .linha-foto {
   display: flex;
   align-items: center;
