@@ -1,4 +1,7 @@
 // Service worker do Ecoa: tudo em cache no primeiro acesso, depois 100% offline.
+// Estratégia: na instalação baixa a lista ARQUIVOS inteira (cache "ecoa-vN"); depois responde
+// sempre do cache primeiro (navegação cai no index.html). Na ativação apaga caches de versões
+// antigas. O registro acontece só depois do "load" (ver app.js), para não disputar a rede.
 // REGRA: todo arquivo novo entra em ARQUIVOS, e qualquer mudança no app sobe VERSAO.
 // Conferir com: node ferramentas/verificar-cache.mjs
 

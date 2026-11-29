@@ -1,4 +1,22 @@
-// Ecoa: ponto de entrada. Liga estado, voz, telas, Palco e rotas.
+// Ecoa: ponto de entrada. Liga estado, voz, telas, camadas e rotas.
+//
+// Arquitetura (sem framework, módulos ES):
+//   estado.js      dados e regras de negócio; toda mudança passa por estado.atualizar(fn, motivo)
+//   telas/*.js     cada tela desenha a partir do estado e chama os "ganchos" daqui para agir
+//   app.js         (este) junta tudo: aparência, fala, rotas, doca e o redesenho por motivo
+//
+// Fala: tudo o que o app fala passa por falar() (eco, vibração, som, barra de fala, anúncio para
+// leitor de tela). Frases com lacuna ou variável passam antes por resolverFrase(), que pergunta
+// o que falta e entrega o texto final dentro do último toque (exigência do iPhone para falar).
+//
+// Rotas (hash, para o Voltar do celular funcionar):
+//   #inicio #escrever #ajustes #perfis          vistas dentro do app
+//   #palco #atendente #conversa                 camadas de tela cheia sobre o app
+//   #pacote=...                                 link de pacote: mostra a prévia e volta ao início
+// A emergência não tem rota: abre por cima de tudo, de qualquer tela.
+//
+// Redesenho por "motivo" (ver estado.aoMudar mais abaixo): 'uso' não redesenha nada, para o
+// cartão que está falando não sumir no meio do eco; 'ordem' também não (o Organizar já moveu).
 
 import * as estado from './estado.js';
 import * as voz from './voz.js';

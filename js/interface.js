@@ -1,4 +1,10 @@
-// Utilitários de interface: criação de elementos, ícones, avisos, confirmação e toque longo.
+// Utilitários de interface usados por todas as telas:
+//   el(tag, atributos, ...filhos)   cria elementos com segurança (texto sempre como texto, nunca HTML)
+//   icone(nome)                     <svg><use> do sprite de ícones Phosphor
+//   mostrarFaixa / limparFaixa      a faixa dentro da doca, para avisos e a barra de fala
+//   avisar(texto, {acao})           aviso curto na faixa (ex.: "Frase removida. Desfazer")
+//   abrirDialogo / confirmar        folhas inferiores (<dialog> nativo) e confirmação Sim/Cancelar
+//   ligarToqueLongo                 segurar um cartão abre as ações (e o clique seguinte é engolido)
 
 import { abrirFolha } from './animacoes.js';
 
