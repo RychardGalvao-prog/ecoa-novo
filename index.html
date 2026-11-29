@@ -20,27 +20,8 @@
     <link rel="apple-touch-icon" href="assets/brand/icons/apple-touch-icon.png" />
     <link rel="preload" href="assets/fontes/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fontes/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
-    <script>
-      // Aplica tema e tamanhos antes da primeira pintura, para não piscar
-      (function () {
-        var ajustes = {};
-        try {
-          ajustes = (JSON.parse(localStorage.getItem('ecoa:dados')) || {}).ajustes || {};
-        } catch (e) {}
-        var tema = ajustes.tema || 'sistema';
-        if (tema === 'sistema') {
-          tema = matchMedia('(prefers-contrast: more)').matches
-            ? 'contraste'
-            : matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'escuro'
-              : 'claro';
-        }
-        var raiz = document.documentElement;
-        raiz.dataset.tema = tema;
-        if (ajustes.tamanhoTexto) raiz.style.setProperty('--escala-texto', ajustes.tamanhoTexto);
-        if (ajustes.tamanhoBotoes) raiz.style.setProperty('--escala-toque', ajustes.tamanhoBotoes);
-      })();
-    </script>
+    <!-- Tema e tamanhos antes da primeira pintura (arquivo, não inline: o CSP proíbe script inline) -->
+    <script src="js/tema-inicial.js"></script>
     <link rel="stylesheet" href="css/tokens.css" />
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/componentes.css" />

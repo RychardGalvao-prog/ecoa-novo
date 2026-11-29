@@ -1,7 +1,12 @@
 // Servidor estático sem dependências para desenvolvimento do Ecoa.
 // Uso: node servidor.mjs 8000
+//
+// Aplica os mesmos cabeçalhos do vercel.json (CSP, Permissions-Policy, cache do service worker...),
+// para que os testes locais rodem nas mesmas regras de produção. A pasta testes/ (que não vai
+// para o ar) fica sem CSP, porque a página de teste do eco usa script inline.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +27,31 @@ const tipos = {
   '.md': 'text/plain; charset=utf-8',
 };
 
+/** Regras de cabeçalho do vercel.json, com o "source" convertido em expressão regular. */
+function lerRegras() {
+  try {
+    const config = JSON.parse(readFileSync(join(raiz, 'vercel.json'), 'utf8'));
+    return (config.headers ?? []).map((r) => ({
+      padrao: new RegExp(`^${r.source.replace(/\./g, '\\.')}$`),
+      cabecalhos: r.headers,
+    }));
+  } catch {
+    return [];
+  }
+}
+const regras = lerRegras();
+
+/** Junta os cabeçalhos de todas as regras que casam com o caminho (a última vence, como na Vercel). */
+function cabecalhosPara(caminho) {
+  const saida = {};
+  for (const regra of regras) {
+    if (!regra.padrao.test(caminho)) continue;
+    for (const { key, value } of regra.cabecalhos) saida[key] = value;
+  }
+  if (caminho.startsWith('/testes/')) delete saida['Content-Security-Policy'];
+  return saida;
+}
+
 const servidor = createServer(async (pedido, resposta) => {
   try {
     const caminhoUrl = decodeURIComponent(new URL(pedido.url, 'http://local').pathname);
@@ -37,6 +67,7 @@ const servidor = createServer(async (pedido, resposta) => {
       'Content-Type': tipos[extname(arquivo).toLowerCase()] ?? 'application/octet-stream',
       // Em desenvolvimento o navegador sempre revalida; o cache offline é do service worker.
       'Cache-Control': 'no-cache',
+      ...cabecalhosPara(caminhoUrl),
     });
     resposta.end(conteudo);
   } catch {
@@ -53,5 +84,5 @@ servidor.on('error', (erro) => {
 });
 
 servidor.listen(porta, () => {
-  console.log(`Ecoa em http://localhost:${porta}`);
+  console.log(`Ecoa em http://localhost:${porta}${regras.length ? ' (com os cabeçalhos do vercel.json)' : ''}`);
 });

@@ -13,6 +13,7 @@ const ARQUIVOS = [
   'css/componentes.css',
   'css/telas.css',
   'css/animacoes.css',
+  'js/tema-inicial.js',
   'js/app.js',
   'js/estado.js',
   'js/armazenamento.js',

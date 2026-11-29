@@ -1,0 +1,10 @@
+# Só o app vai para o ar: ferramentas, testes, documentação e capturas ficam no repositório
+docs
+ferramentas
+testes
+servidor.mjs
+CLAUDE.md
+README.md
+*.zip
+.playwright-mcp
+.mcp.json
