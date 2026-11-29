@@ -4,6 +4,8 @@ Prancha digital de comunicação com voz para estudantes da UFMA com barreiras n
 
 HTML, CSS e JavaScript puros, sem build e sem dependências. Funciona offline depois do primeiro acesso.
 
+**No ar:** https://ecoa-mvpufma.vercel.app
+
 O que o app faz:
 
 - **Frases prontas por contexto:** secretaria, biblioteca, RU, social e emergência. Há também respostas rápidas na doca, frase de abertura e cartão de apresentação.
@@ -34,9 +36,10 @@ O projeto é um site estático, sem build. O [vercel.json](vercel.json) já defi
 
 O [.vercelignore](.vercelignore) deixa fora ferramentas, testes e documentação.
 
+O projeto `ecoa-mvpufma` na Vercel está ligado a este repositório: cada push no `main` publica em produção, e os outros ramos geram prévias. Sem Git, pela linha de comando:
+
 ```
-npx vercel           # primeira vez: cria o projeto e publica uma prévia
-npx vercel --prod    # publica em produção
+npx vercel --prod
 ```
 
 Depois de publicar, siga a lista [docs/teste-em-aparelho.md](docs/teste-em-aparelho.md) no iPhone e no Android.
