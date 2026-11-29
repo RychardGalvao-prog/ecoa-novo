@@ -4,7 +4,8 @@ import * as estado from '../estado.js';
 import * as voz from '../voz.js';
 import { el, icone, avisar, confirmar } from '../interface.js';
 import { DESTAQUES, corValida } from '../cor.js';
-import { exportar, lerBackup, gravarFotosDoBackup } from '../armazenamento.js';
+import { exportar, lerBackup, gravarFotosDoBackup, gravarFichaDoBackup } from '../armazenamento.js';
+import { fichaPreenchida } from '../emergencia-dados.js';
 import { AGRADECIMENTOS } from '../frases-padrao.js';
 import { vibracaoDisponivel, somDeFala } from '../retorno.js';
 import { ESTILOS } from './frases.js';
@@ -18,7 +19,7 @@ export function iniciarAjustes(g) {
   // Enter num campo de "nova opção" ou "nova lista" equivale a tocar no botão ao lado
   vista.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing) return;
-    const campo = e.target.closest('[id^="nova-opcao-"], #nova-lista');
+    const campo = e.target.closest('[id^="nova-opcao-"], #nova-lista, [id^="novo-"]');
     if (!campo) return;
     e.preventDefault();
     campo.parentElement.querySelector('button')?.click();
@@ -369,6 +370,51 @@ function redesenharMantendoPosicao(focoSeletor) {
   if (focoSeletor) vista.querySelector(focoSeletor)?.focus({ preventScroll: true });
 }
 
+/* Lista de textos editáveis (frases de emergência, respostas do atendente) */
+function blocoTextos(campo, rotuloItem) {
+  const itens = estado.obter()[campo];
+  return el(
+    'div',
+    { class: 'textos-editaveis', dataset: { textos: campo } },
+    ...itens.map((item, i) =>
+      el(
+        'div',
+        { class: 'linha-variavel-campo' },
+        el('input', { class: 'campo', type: 'text', maxlength: '120', value: item.texto, 'aria-label': `${rotuloItem} ${i + 1}`, dataset: { textoDe: campo } }),
+        el('button', { class: 'botao-icone', type: 'button', 'aria-label': `Tirar: ${item.texto}`, dataset: { tirarTexto: campo, indice: String(i) } }, icone('trash')),
+      ),
+    ),
+    el(
+      'div',
+      { class: 'linha-variavel-campo' },
+      el('input', { class: 'campo', type: 'text', maxlength: '120', placeholder: 'Nova', 'aria-label': `Novo item: ${rotuloItem}`, id: `novo-${campo}` }),
+      el('button', { class: 'botao botao--secundario', type: 'button', dataset: { porTexto: campo } }, icone('plus'), 'Pôr'),
+    ),
+  );
+}
+
+function textosAtuais(campo) {
+  return [...vista.querySelectorAll(`[data-texto-de="${campo}"]`)].map((c) => c.value);
+}
+
+function blocoEmergencia() {
+  const temFicha = fichaPreenchida();
+  return grupo(
+    'emergencia',
+    'Emergência',
+    el('p', { class: 'dica' }, 'O botão da sirene, no alto da tela, abre a emergência: toque e confirme, ou segure por 1 segundo.'),
+    el(
+      'button',
+      { class: 'botao botao--secundario botao--largo', type: 'button', id: 'editar-ficha' },
+      icone('identification-badge'),
+      temFicha ? 'Editar minha ficha de emergência' : 'Preencher minha ficha de emergência',
+    ),
+    el('p', { class: 'dica' }, 'A ficha fica só neste aparelho. Ela nunca vai em pacotes de frases e só entra no backup se você marcar abaixo, em Suas frases.'),
+    el('p', { class: 'rotulo', style: 'margin:0' }, 'Frases da tela de emergência'),
+    blocoTextos('frasesEmergencia', 'Frase de emergência'),
+  );
+}
+
 function blocoPerfis() {
   const { perfis } = estado.obter();
   return grupo(
@@ -389,6 +435,12 @@ function blocoFrases() {
       { class: 'botoes-linha' },
       el('button', { class: 'botao botao--secundario', type: 'button', id: 'exportar' }, icone('download-simple'), 'Exportar backup'),
       el('button', { class: 'botao botao--secundario', type: 'button', id: 'importar' }, icone('upload-simple'), 'Importar backup'),
+    ),
+    el(
+      'label',
+      { class: 'interruptor' },
+      'Incluir minha ficha de emergência no backup',
+      el('input', { type: 'checkbox', id: 'incluir-ficha', disabled: !fichaPreenchida() }),
     ),
     el('input', { type: 'file', id: 'arquivo-importar', accept: 'application/json,.json', hidden: true }),
     el('button', { class: 'botao botao--secundario botao--largo', type: 'button', id: 'restaurar' }, icone('arrow-counter-clockwise'), 'Restaurar frases padrão'),
@@ -419,6 +471,7 @@ export function renderizarAjustes() {
     blocoToqueESom(dados.ajustes),
     blocoAbertura(dados.abertura),
     blocoListas(),
+    blocoEmergencia(),
     blocoPerfis(),
     blocoFrases(),
     blocoSobre(),
@@ -437,7 +490,7 @@ async function aoClicar(e) {
       somDeFala(true);
       return;
     case 'exportar':
-      await exportar(estado.obter());
+      await exportar(estado.obter(), { incluirFicha: vista.querySelector('#incluir-ficha')?.checked });
       avisar('Backup salvo na pasta de downloads.', { duracao: 3500 });
       return;
     case 'importar':
@@ -449,6 +502,32 @@ async function aoClicar(e) {
     case 'refazer-onboarding':
       ganchos.refazerOnboarding();
       return;
+    case 'editar-ficha':
+      ganchos.editarFicha({ aoSalvar: () => redesenharMantendoPosicao('#editar-ficha') });
+      return;
+  }
+  if (alvo.dataset.porTexto) {
+    const campo = alvo.dataset.porTexto;
+    const novo = vista.querySelector(`#novo-${campo}`);
+    if (!novo.value.trim()) {
+      novo.focus();
+      return;
+    }
+    estado.definirTextos(campo, [...textosAtuais(campo), novo.value]);
+    redesenharMantendoPosicao(`#novo-${campo}`);
+    return;
+  }
+  if (alvo.dataset.tirarTexto) {
+    const campo = alvo.dataset.tirarTexto;
+    const textos = textosAtuais(campo);
+    if (textos.length <= 1) {
+      avisar('Deixe pelo menos uma.', { duracao: 2500 });
+      return;
+    }
+    textos.splice(Number(alvo.dataset.indice), 1);
+    estado.definirTextos(campo, textos);
+    redesenharMantendoPosicao(`#novo-${campo}`);
+    return;
   }
   if (alvo.dataset.adicionarOpcao) {
     const id = alvo.dataset.adicionarOpcao;
@@ -527,15 +606,16 @@ async function importar(e) {
   e.target.value = '';
   if (!arquivo) return;
   try {
-    const { dados: novos, fotos } = await lerBackup(arquivo);
+    const { dados: novos, fotos, ficha } = await lerBackup(arquivo);
     const totalFotos = Object.keys(fotos).length;
     const sim = await confirmar({
       titulo: 'Trocar tudo por este backup?',
-      texto: `O arquivo tem ${novos.frases.length} frases${totalFotos ? ` e ${totalFotos} fotos` : ''}. As frases e os ajustes de agora serão substituídos.`,
+      texto: `O arquivo tem ${novos.frases.length} frases${totalFotos ? ` e ${totalFotos} fotos` : ''}${ficha ? ' e uma ficha de emergência' : ''}. As frases e os ajustes de agora serão substituídos.`,
       confirmar: 'Importar',
     });
     if (!sim) return;
     await gravarFotosDoBackup(fotos);
+    gravarFichaDoBackup(ficha);
     estado.substituirTudo({ ...novos, onboardingFeito: true });
     avisar('Backup importado.', { duracao: 3000 });
   } catch (erro) {
@@ -598,6 +678,11 @@ function aoMudar(e) {
     case 'apresentacao-curso':
       estado.atualizar((d) => (d.apresentacao.mostrarCurso = checked), 'abertura');
       return;
+  }
+  if (e.target.dataset.textoDe) {
+    const campo = e.target.dataset.textoDe;
+    estado.definirTextos(campo, textosAtuais(campo));
+    return;
   }
   if (e.target.dataset.renomearLista) {
     estado.renomearLista(e.target.dataset.renomearLista, value);

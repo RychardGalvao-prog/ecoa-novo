@@ -58,10 +58,14 @@
           <span class="logo" id="logo-cabecalho"></span>
           <h1 class="cabecalho-titulo" id="titulo-vista" hidden></h1>
         </div>
-        <nav class="cabecalho-acoes" id="acoes-cabecalho" aria-label="Principal">
-          <a class="botao botao--secundario botao-escrever" href="#escrever" id="link-escrever"></a>
+        <div class="cabecalho-fim">
+          <nav class="cabecalho-acoes" id="acoes-cabecalho" aria-label="Principal">
+            <a class="botao botao--secundario botao-escrever" href="#escrever" id="link-escrever" aria-label="Escrever"></a>
+          </nav>
+          <!-- Emergência: em todas as telas. Toque pede confirmação; segurar 1 segundo abre direto. -->
+          <button class="botao-icone botao-emergencia" type="button" data-emergencia aria-label="Emergência. Toque para confirmar ou segure por 1 segundo"></button>
           <a class="botao-icone" href="#ajustes" id="link-ajustes" aria-label="Ajustes"></a>
-        </nav>
+        </div>
       </header>
 
       <main id="conteudo" class="conteudo" tabindex="-1">
@@ -84,6 +88,7 @@
     <div class="palco" id="palco" role="dialog" aria-modal="true" aria-label="Palco" hidden>
       <div class="palco-barra">
         <p class="palco-dica">Toque na frase para repetir</p>
+        <button class="botao-icone botao-emergencia" type="button" data-emergencia aria-label="Emergência. Toque para confirmar ou segure por 1 segundo"></button>
         <button class="botao botao--secundario palco-virar" type="button" aria-label="Virar a frase para o atendente">Virar</button>
         <button class="botao palco-fechar" type="button">Fechar</button>
       </div>
@@ -99,6 +104,7 @@
         <button class="botao atendente-fechar" type="button" data-atendente="fechar">Fechar</button>
         <button class="botao botao--secundario" type="button" data-atendente="repetir">Repetir</button>
         <button class="botao botao--secundario" type="button" data-atendente="palco">Palco</button>
+        <button class="botao-icone botao-emergencia" type="button" data-emergencia aria-label="Emergência. Toque para confirmar ou segure por 1 segundo"></button>
       </div>
       <div class="atendente-virado">
         <button class="atendente-area" type="button">
@@ -108,6 +114,9 @@
         <p class="atendente-apoio"></p>
       </div>
     </div>
+
+    <!-- Emergência: sempre em alto contraste, na frente de tudo -->
+    <div class="emergencia" id="emergencia" role="dialog" aria-modal="true" aria-labelledby="em-titulo" hidden></div>
 
     <div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="ob-titulo" hidden></div>
 

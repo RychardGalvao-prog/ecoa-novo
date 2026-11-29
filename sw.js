@@ -38,6 +38,8 @@ const ARQUIVOS = [
   'js/lacunas.js',
   'js/destaque.js',
   'js/telas/atendente.js',
+  'js/emergencia-dados.js',
+  'js/telas/emergencia.js',
   'assets/fontes/atkinson-hyperlegible-next.woff2',
   'assets/fontes/bricolage-grotesque.woff2',
   'assets/icones/sprite.svg',

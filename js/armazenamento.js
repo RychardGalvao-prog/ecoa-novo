@@ -2,6 +2,7 @@
 
 import { dadosIniciais, migrar, ErroDeDados, VERSAO_ESQUEMA } from './migracoes.js';
 import { exportarFotos, importarFotos } from './fotos.js';
+import { lerFicha, salvarFicha, normalizarFicha, fichaPreenchida } from './emergencia-dados.js';
 
 const CHAVE = 'ecoa:dados';
 
@@ -48,11 +49,15 @@ function dataDeHoje() {
   return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
 }
 
-/** Baixa o backup: dados e fotos num JSON só. */
-export async function exportar(dados) {
+/**
+ * Baixa o backup: dados e fotos num JSON só.
+ * A ficha de emergência só entra se a pessoa marcar incluirFicha (ela mora fora dos dados).
+ */
+export async function exportar(dados, { incluirFicha = false } = {}) {
   const idsFotos = dados.frases.map((f) => f.foto).filter(Boolean);
   const fotos = idsFotos.length ? await exportarFotos(idsFotos) : {};
-  const conteudo = JSON.stringify({ ...dados, fotos, exportadoEm: new Date().toISOString(), app: 'Ecoa' }, null, 2);
+  const extra = incluirFicha && fichaPreenchida() ? { fichaEmergencia: lerFicha() } : {};
+  const conteudo = JSON.stringify({ ...dados, ...extra, fotos, exportadoEm: new Date().toISOString(), app: 'Ecoa' }, null, 2);
   const blob = new Blob([conteudo], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -76,7 +81,13 @@ export async function lerBackup(arquivo) {
     throw new ErroDeDados('O arquivo não é um JSON válido.');
   }
   const fotos = json && typeof json.fotos === 'object' ? json.fotos : {};
-  return { dados: migrar(json), fotos };
+  const ficha = json?.fichaEmergencia ? normalizarFicha(json.fichaEmergencia) : null;
+  return { dados: migrar(json), fotos, ficha };
+}
+
+/** Grava a ficha de emergência que veio num backup (só quando a pessoa a incluiu ao exportar). */
+export function gravarFichaDoBackup(ficha) {
+  if (ficha) salvarFicha(ficha);
 }
 
 /** Grava as fotos de um backup no IndexedDB. */

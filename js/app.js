@@ -17,6 +17,7 @@ import { iniciarEscrever, renderizarHistorico, renderizarSugestoes, focarCampo }
 import { iniciarAjustes, renderizarAjustes } from './telas/ajustes.js';
 import { iniciarPerfis, renderizarPerfis, abrirSeletorDePerfil } from './telas/perfis.js';
 import { iniciarOnboarding, mostrarOnboarding, onboardingAberto } from './telas/onboarding.js';
+import { iniciarEmergencia, ligarBotaoEmergencia, editarFicha } from './telas/emergencia.js';
 
 const raiz = document.documentElement;
 const consultaEscuro = matchMedia('(prefers-color-scheme: dark)');
@@ -420,7 +421,12 @@ document.addEventListener('focusout', () => setTimeout(medirAltura, 50));
 
 function montarCabecalho() {
   montarLogo(document.querySelector('#logo-cabecalho'), 'assets/brand/svg/ecoa-logo-horizontal.svg');
-  document.querySelector('#link-escrever').replaceChildren(icone('pencil-simple'), 'Escrever');
+  // Em telas estreitas o rótulo some (fica o ícone) para caber a sirene; o aria-label continua
+  document.querySelector('#link-escrever').replaceChildren(icone('pencil-simple'), el('span', { class: 'rotulo-escrever' }, 'Escrever'));
+  for (const botao of document.querySelectorAll('[data-emergencia]')) {
+    botao.replaceChildren(icone('siren'), el('span', { class: 'botao-emergencia-enche', 'aria-hidden': 'true' }));
+    ligarBotaoEmergencia(botao);
+  }
   document.querySelector('#link-ajustes').replaceChildren(icone('gear-six'));
   document.querySelector('#botao-voltar').replaceChildren(icone('arrow-left'));
   const cabecalho = document.querySelector('#cabecalho');
@@ -462,6 +468,7 @@ function iniciar() {
     abrirEditor,
     abrirSeletorDePerfil,
     irParaAjustes,
+    editarFicha,
     refazerOnboarding: () => mostrarOnboarding({ refazendo: true }),
   };
   iniciarDialogos(ganchos);
@@ -470,6 +477,7 @@ function iniciar() {
   iniciarAjustes(ganchos);
   iniciarPerfis(ganchos);
   iniciarPalco({ aoFechar: fecharPalcoPedido, aoVirar: mostrarAoAtendente });
+  iniciarEmergencia();
   iniciarAtendente({ aoFechar: fecharPalcoPedido, irParaPalco: doAtendenteParaPalco });
   iniciarOnboarding({
     falar,
