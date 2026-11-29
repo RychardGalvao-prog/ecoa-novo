@@ -9,6 +9,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const raiz = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const porta = Number(process.argv[2]) || 8000;
@@ -62,11 +63,16 @@ const servidor = createServer(async (pedido, resposta) => {
     }
     const info = await stat(arquivo).catch(() => null);
     if (info?.isDirectory()) arquivo = join(arquivo, 'index.html');
-    const conteudo = await readFile(arquivo);
+    let conteudo = await readFile(arquivo);
+    const tipo = tipos[extname(arquivo).toLowerCase()] ?? 'application/octet-stream';
+    // Comprime texto com gzip quando o navegador aceita, como a Vercel faz em produção
+    const comprimir = /text|javascript|json|svg|manifest/.test(tipo) && /gzip/.test(pedido.headers['accept-encoding'] ?? '');
+    if (comprimir) conteudo = gzipSync(conteudo);
     resposta.writeHead(200, {
-      'Content-Type': tipos[extname(arquivo).toLowerCase()] ?? 'application/octet-stream',
+      'Content-Type': tipo,
       // Em desenvolvimento o navegador sempre revalida; o cache offline é do service worker.
       'Cache-Control': 'no-cache',
+      ...(comprimir ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
       ...cabecalhosPara(caminhoUrl),
     });
     resposta.end(conteudo);

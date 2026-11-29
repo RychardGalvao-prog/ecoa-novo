@@ -44,6 +44,14 @@ for (const a of lista) {
     problemas++;
   }
 }
+// Todo módulo do app precisa de <link rel="modulepreload"> no index.html (carrega em paralelo)
+const html = await readFile(join(raiz, 'index.html'), 'utf8');
+for (const a of usados.filter((x) => x.startsWith('js/') && x !== 'js/tema-inicial.js')) {
+  if (!html.includes(`rel="modulepreload" href="${a}"`)) {
+    console.log(`SEM modulepreload no index.html: ${a}`);
+    problemas++;
+  }
+}
 const versao = sw.match(/const VERSAO = '([^']+)'/)?.[1];
 console.log(problemas ? `${problemas} problema(s).` : `Cache ${versao} completo: ${lista.length} arquivos.`);
 process.exit(problemas ? 1 : 0);

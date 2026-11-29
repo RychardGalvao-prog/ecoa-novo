@@ -592,8 +592,12 @@ function iniciar() {
     limparOrfas(estado.obter().frases.map((f) => f.foto).filter(Boolean)).catch(() => {});
   }, 15000);
 
+  // O service worker baixa o app inteiro para o modo offline. Ele espera a página terminar de
+  // carregar, para não disputar a rede com o primeiro acesso (em 3G isso faz diferença).
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('sw.js').catch((erro) => console.warn('Service worker não registrado.', erro));
+    const registrar = () => navigator.serviceWorker.register('sw.js').catch((erro) => console.warn('Service worker não registrado.', erro));
+    if (document.readyState === 'complete') registrar();
+    else window.addEventListener('load', registrar, { once: true });
   }
 }
 

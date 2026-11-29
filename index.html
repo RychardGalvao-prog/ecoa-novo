@@ -18,8 +18,41 @@
     <link rel="icon" href="assets/brand/icons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="assets/brand/icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="assets/brand/icons/apple-touch-icon.png" />
+    <!-- Só a fonte de leitura é pré-carregada; a de títulos chega depois (font-display: swap) -->
     <link rel="preload" href="assets/fontes/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="assets/fontes/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Todos os módulos em paralelo: sem isso, cada import só é descoberto depois do anterior
+         (em 3G, cada ida e volta custa centenas de milissegundos). Gerado a partir de js/ e js/telas/. -->
+    <link rel="modulepreload" href="js/ajuste-texto.js" />
+    <link rel="modulepreload" href="js/animacoes.js" />
+    <link rel="modulepreload" href="js/app.js" />
+    <link rel="modulepreload" href="js/armazenamento.js" />
+    <link rel="modulepreload" href="js/cor.js" />
+    <link rel="modulepreload" href="js/destaque.js" />
+    <link rel="modulepreload" href="js/emergencia-dados.js" />
+    <link rel="modulepreload" href="js/estado.js" />
+    <link rel="modulepreload" href="js/fotos.js" />
+    <link rel="modulepreload" href="js/frases-padrao.js" />
+    <link rel="modulepreload" href="js/interface.js" />
+    <link rel="modulepreload" href="js/lacunas.js" />
+    <link rel="modulepreload" href="js/marca.js" />
+    <link rel="modulepreload" href="js/migracoes.js" />
+    <link rel="modulepreload" href="js/organizar.js" />
+    <link rel="modulepreload" href="js/pacotes.js" />
+    <link rel="modulepreload" href="js/palco.js" />
+    <link rel="modulepreload" href="js/qr.js" />
+    <link rel="modulepreload" href="js/retorno.js" />
+    <link rel="modulepreload" href="js/telas/ajustes.js" />
+    <link rel="modulepreload" href="js/telas/atendente.js" />
+    <link rel="modulepreload" href="js/telas/conversa.js" />
+    <link rel="modulepreload" href="js/telas/dialogos.js" />
+    <link rel="modulepreload" href="js/telas/emergencia.js" />
+    <link rel="modulepreload" href="js/telas/escrever.js" />
+    <link rel="modulepreload" href="js/telas/frases.js" />
+    <link rel="modulepreload" href="js/telas/onboarding.js" />
+    <link rel="modulepreload" href="js/telas/pacotes.js" />
+    <link rel="modulepreload" href="js/telas/perfis.js" />
+    <link rel="modulepreload" href="js/variaveis.js" />
+    <link rel="modulepreload" href="js/voz.js" />
     <!-- Tema e tamanhos antes da primeira pintura (arquivo, não inline: o CSP proíbe script inline) -->
     <script src="js/tema-inicial.js"></script>
     <link rel="stylesheet" href="css/tokens.css" />
